@@ -232,7 +232,8 @@ public class ShopViewProfile : Profile
 
     private static string MetaTitle(ProductListingDto s)
     {
-        var title = s.ScopeCategory is null ? "Shop the collection"
+        var title = !string.IsNullOrWhiteSpace(s.ScopeCategory?.MetaTitle) ? s.ScopeCategory.MetaTitle!
+            : s.ScopeCategory is null ? "Shop the collection"
             : s.ScopeParentCategory is null ? s.ScopeCategory.Name
             : $"{s.ScopeCategory.Name} · {s.ScopeParentCategory.Name}";
         return s.Products.Page > 1 ? $"{title} (page {s.Products.Page})" : title;
@@ -240,7 +241,8 @@ public class ShopViewProfile : Profile
 
     private static string MetaDescription(ProductListingDto s)
     {
-        var text = s.ScopeCategory is null
+        var text = !string.IsNullOrWhiteSpace(s.ScopeCategory?.MetaDescription) ? s.ScopeCategory.MetaDescription!
+            : s.ScopeCategory is null
             ? "Shop Bin Rahat clothing, watches and accessories, chosen for quality and made to last. Cash on delivery across Pakistan."
             : !string.IsNullOrWhiteSpace(s.ScopeCategory.Description)
                 ? s.ScopeCategory.Description!
