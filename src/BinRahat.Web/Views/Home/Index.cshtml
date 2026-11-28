@@ -1,37 +1,293 @@
+@using System.Text.Json
+@using BinRahat.Web.Models.ViewModels.Home
+@model HomeIndexViewModel
 @{
-    ViewData["Title"] = "Welcome";
+    // No ViewData["Title"]: the layout's default "Bin Rahat | Clothing, watches and accessories" is the homepage title.
+    ViewData["Description"] = "Shop considered clothing, watches, leather goods and fragrance at Bin Rahat. Free delivery on larger orders and cash on delivery across Pakistan.";
+    ViewData["Canonical"] = "/";
+    if (Model.Slides.Count > 0) ViewData["OgImage"] = Model.Slides[0].ImageUrl;
+
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var jsonLd = JsonSerializer.Serialize(new object[]
+    {
+        new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Organization",
+            ["name"] = "Bin Rahat",
+            ["url"] = origin + "/",
+            ["logo"] = origin + "/images/brand/logo-full.png"
+        },
+        new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "WebSite",
+            ["name"] = "Bin Rahat",
+            ["url"] = origin + "/",
+            ["potentialAction"] = new Dictionary<string, object>
+            {
+                ["@type"] = "SearchAction",
+                ["target"] = new Dictionary<string, object>
+                {
+                    ["@type"] = "EntryPoint",
+                    ["urlTemplate"] = origin + "/search?q={search_term_string}"
+                },
+                ["query-input"] = "required name=search_term_string"
+            }
+        }
+    });
+    var slideCount = Model.Slides.Count;
 }
 
-<section class="preview-hero" aria-labelledby="hero-title">
-    <div class="preview-hero__bg" aria-hidden="true"></div>
-    <div class="wrap">
-        <div class="hero-panel reveal">
-            <p class="eyebrow">Phase 2 · Foundation</p>
-            <h1 class="h-xl" id="hero-title">Bin Rahat</h1>
-            <p class="h-xl outline" aria-hidden="true">Coming soon</p>
-            <p>The store's foundation is in place: database, accounts, services and this shared look. The full homepage with the hero slider arrives in phase 3.</p>
-            <div class="row">
-                <a class="btn btn-gold" href="/style-guide">View the style guide</a>
-                <a class="btn btn-outline" style="color:var(--on-dark-strong);border-color:var(--on-dark-strong)" href="/account/login">Sign in</a>
+@section Head {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    <script type="application/ld+json">@Html.Raw(jsonLd.Replace("</", "<\\/"))</script>
+}
+
+@* 1. Hero slider ------------------------------------------------------- *@
+@if (slideCount == 0)
+{
+    <section class="hh hh--banner" aria-labelledby="hh-title">
+        <div class="hh__panel">
+            <div class="hh__text">
+                <p class="eyebrow">Clothing · Watches · Accessories</p>
+                <h1 class="h-xl hh__title" id="hh-title">Bin Rahat<br /><span class="outline">Considered pieces</span></h1>
+                <p class="hh__body">Clothing, watches and leather goods made to last, with cash on delivery across Pakistan.</p>
+                <div class="hh__ctas"><a class="btn btn-gold" href="/shop">Shop the collection</a></div>
             </div>
         </div>
+    </section>
+}
+else
+{
+    <section class="hh" aria-roledescription="carousel" aria-label="Featured collections" data-hero>
+        <div class="hh__slides" id="hh-slides" aria-live="off">
+            @for (var i = 0; i < slideCount; i++)
+            {
+                var s = Model.Slides[i];
+                var first = i == 0;
+                <div class="hh__slide @(first ? "is-active" : "")" role="group" aria-roledescription="slide"
+                     aria-label="@(i + 1) of @slideCount" id="hh-slide-@(i + 1)" data-slide>
+                    <div class="hh__panel">
+                        <div class="hh__text">
+                            <p class="eyebrow">@s.Eyebrow</p>
+                            @if (first)
+                            {
+                                <h1 class="h-xl hh__title">@s.HeadingFilled<br /><span class="outline">@s.HeadingOutlined</span></h1>
+                            }
+                            else
+                            {
+                                <h2 class="h-xl hh__title">@s.HeadingFilled<br /><span class="outline">@s.HeadingOutlined</span></h2>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(s.Body))
+                            {
+                                <p class="hh__body">@s.Body</p>
+                            }
+                            <div class="hh__ctas">
+                                <a class="btn btn-gold" href="@s.ButtonUrl">@s.ButtonText</a>
+                                <a class="link hh__all" href="/shop">View all</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hh__media">
+                        <picture>
+                            @if (!string.IsNullOrWhiteSpace(s.MobileImageUrl))
+                            {
+                                <source media="(max-width: 960px)" srcset="@s.MobileImageUrl" />
+                            }
+                            <img src="@s.ImageUrl" alt="@s.ImageAlt" width="1400" height="1000" decoding="async"
+                                 loading="@(first ? "eager" : "lazy")" fetchpriority="@(first ? "high" : "auto")" />
+                        </picture>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (slideCount > 1)
+        {
+            <div class="hh__dots" data-hero-controls hidden>
+                @for (var i = 0; i < slideCount; i++)
+                {
+                    <button type="button" class="hh__dot @(i == 0 ? "is-on" : "")" data-hero-dot="@i" aria-controls="hh-slide-@(i + 1)"
+                            aria-label="Show slide @(i + 1) of @slideCount" aria-current="@(i == 0 ? "true" : "false")">@((i + 1).ToString("00"))</button>
+                }
+            </div>
+            <div class="hh__arrows" data-hero-controls hidden>
+                <button type="button" class="hh__arrow" data-hero-prev aria-controls="hh-slides" aria-label="Previous slide"><partial name="_Icons" model='"prev"' /></button>
+                <button type="button" class="hh__arrow" data-hero-next aria-controls="hh-slides" aria-label="Next slide"><partial name="_Icons" model='"next"' /></button>
+            </div>
+        }
+    </section>
+}
+
+@* 2. Featured pieces ---------------------------------------------------- *@
+@if (Model.Tabs.Count > 0)
+{
+    <section class="sec" aria-labelledby="featured-title">
+        <div class="wrap">
+            <div class="sec-head reveal-on-scroll">
+                <p class="eyebrow">The collection</p>
+                <h2 class="h-l" id="featured-title">Featured pieces</h2>
+                <hr class="rule" />
+                @if (Model.Tabs.Count > 1)
+                {
+                    <div class="home-tabs" role="tablist" aria-label="Featured products" data-tabs>
+                        @for (var i = 0; i < Model.Tabs.Count; i++)
+                        {
+                            var tab = Model.Tabs[i];
+                            <button type="button" role="tab" class="home-tabs__tab" id="tab-@tab.Key" aria-controls="panel-@tab.Key"
+                                    aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? "0" : "-1")">@tab.Label</button>
+                        }
+                    </div>
+                }
+            </div>
+
+            @for (var i = 0; i < Model.Tabs.Count; i++)
+            {
+                var tab = Model.Tabs[i];
+                <div class="home-tabs__panel" id="panel-@tab.Key" role="@(Model.Tabs.Count > 1 ? "tabpanel" : null)"
+                     aria-labelledby="@(Model.Tabs.Count > 1 ? $"tab-{tab.Key}" : "featured-title")" tabindex="0" hidden="@(i != 0)">
+                    <div class="product-grid">
+                        @foreach (var card in tab.Products)
+                        {
+                            <partial name="Catalog/_ProductCard" model="card" />
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="center home-more"><a class="btn btn-outline" href="/shop">Shop all products</a></div>
+        </div>
+    </section>
+}
+
+@* 3. Shop by category --------------------------------------------------- *@
+@if (Model.Categories.Count > 0)
+{
+    <section class="sec sec--cream" aria-labelledby="cats-title">
+        <div class="wrap">
+            <div class="sec-head reveal-on-scroll">
+                <p class="eyebrow">Browse</p>
+                <h2 class="h-l" id="cats-title">Shop by category</h2>
+                <hr class="rule" />
+            </div>
+            <ul class="home-cats" role="list">
+                @foreach (var cat in Model.Categories)
+                {
+                    <li class="reveal-on-scroll">
+                        <a class="home-cat" href="@cat.Url">
+                            <img src="@cat.ImageUrl" alt="" width="600" height="800" loading="lazy" decoding="async" />
+                            <span class="home-cat__label">
+                                <span class="home-cat__name">@cat.Name</span>
+                                <span class="home-cat__cta">Shop now <partial name="_Icons" model='"arrow"' /></span>
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@* 4. Testimonials ------------------------------------------------------- *@
+@if (Model.Testimonials.Count > 0)
+{
+    <section class="sec" aria-labelledby="tst-title">
+        <div class="wrap">
+            <div class="sec-head reveal-on-scroll">
+                <p class="eyebrow">Kind words</p>
+                <h2 class="h-l" id="tst-title">From our customers</h2>
+                <hr class="rule" />
+            </div>
+            <div class="home-tst" aria-roledescription="carousel" aria-labelledby="tst-title" data-reviews>
+                <ul class="home-tst__track" role="list" tabindex="0" aria-label="Customer reviews, scroll sideways for more" data-reviews-track>
+                    @for (var i = 0; i < Model.Testimonials.Count; i++)
+                    {
+                        var t = Model.Testimonials[i];
+                        <li class="home-tst__item" aria-roledescription="slide" aria-label="@(i + 1) of @Model.Testimonials.Count">
+                            <figure class="tcard">
+                                <partial name="Catalog/_Stars" model="t.Rating" />
+                                <blockquote class="tcard__quote">&ldquo;@t.Quote&rdquo;</blockquote>
+                                <figcaption class="tcard__who">
+                                    @if (!string.IsNullOrWhiteSpace(t.PhotoUrl))
+                                    {
+                                        <img class="tcard__av" src="@t.PhotoUrl" alt="" width="52" height="52" loading="lazy" decoding="async" />
+                                    }
+                                    else
+                                    {
+                                        <span class="tcard__av" aria-hidden="true">@t.Initial</span>
+                                    }
+                                    <span>
+                                        <span class="tcard__name">@t.Name</span>
+                                        @if (!string.IsNullOrWhiteSpace(t.City))
+                                        {
+                                            <span class="small muted tcard__city">@t.City</span>
+                                        }
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        </li>
+                    }
+                </ul>
+                <div class="home-tst__nav" data-reviews-nav hidden>
+                    <button type="button" class="home-tst__btn" data-reviews-prev aria-label="Previous reviews"><partial name="_Icons" model='"prev"' /></button>
+                    <span class="small muted" aria-live="polite" data-reviews-count>1 / 1</span>
+                    <button type="button" class="home-tst__btn" data-reviews-next aria-label="Next reviews"><partial name="_Icons" model='"next"' /></button>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@* 5. Brands ------------------------------------------------------------- *@
+@if (Model.Brands.Count > 0)
+{
+    <section class="sec sec--cream" aria-labelledby="brands-title">
+        <div class="wrap">
+            <div class="sec-head reveal-on-scroll">
+                <p class="eyebrow">Our partners</p>
+                <h2 class="h-l" id="brands-title">Brands we carry</h2>
+                <hr class="rule" />
+            </div>
+            <ul class="home-brands" role="list">
+                @foreach (var brand in Model.Brands)
+                {
+                    <li class="reveal-on-scroll">
+                        <a class="home-brand" href="@brand.Url">
+                            @if (!string.IsNullOrWhiteSpace(brand.LogoUrl))
+                            {
+                                <img class="home-brand__logo" src="@brand.LogoUrl" alt="" width="320" height="120" loading="lazy" decoding="async" />
+                            }
+                            <span class="home-brand__name">@brand.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(brand.Description))
+                            {
+                                <span class="small muted">@brand.Description</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@* 6. Newsletter --------------------------------------------------------- *@
+<section class="home-nl" aria-labelledby="nl-title">
+    <div class="wrap">
+        <p class="eyebrow">Newsletter</p>
+        <h2 class="h-l home-nl__title" id="nl-title">Join the <span class="outline">inner circle</span></h2>
+        <p class="home-nl__lead">Early access to new collections and private offers, a few times a month.</p>
+        <form class="home-nl__form" method="post" action="/newsletter/subscribe" novalidate data-newsletter>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Source" value="home" />
+            <label for="home-nl-email" class="visually-hidden">Email address</label>
+            <input id="home-nl-email" class="input" name="Email" type="email" placeholder="Your email address" autocomplete="email" required />
+            <button class="btn btn-gold" type="submit">Subscribe</button>
+        </form>
+        <p class="home-nl__msg" role="status" aria-live="polite" data-newsletter-msg></p>
     </div>
 </section>
 
-<section class="sec sec--cream">
-    <div class="wrap">
-        <div class="sec-head reveal-on-scroll">
-            <p class="eyebrow">What's ready</p>
-            <h2 class="h-l">The groundwork</h2>
-            <hr class="rule" />
-        </div>
-        <ul class="foundation-list">
-            <li class="reveal-on-scroll"><h3>Database</h3><p>All store tables, with soft delete and a record of who created and changed every row.</p></li>
-            <li class="reveal-on-scroll"><h3>Accounts</h3><p>Customer registration and sign-in, plus an Admin role for the store dashboard.</p></li>
-            <li class="reveal-on-scroll"><h3>Payments</h3><p>JazzCash, Easypaisa and cash on delivery behind one payment service, in sandbox mode.</p></li>
-            <li class="reveal-on-scroll"><h3>Messages</h3><p>One notification service for email (Gmail SMTP) and SMS, with every message logged.</p></li>
-            <li class="reveal-on-scroll"><h3>Clean code</h3><p>Controller → Service → Repository, AutoMapper everywhere, interfaces and dependency injection.</p></li>
-            <li class="reveal-on-scroll"><h3>Design system</h3><p>Colours, type, buttons, forms and this header, menu and footer, on desktop and mobile.</p></li>
-        </ul>
-    </div>
-</section>
+@section Scripts {
+    <script src="~/js/home.js" asp-append-version="true" defer></script>
+}
