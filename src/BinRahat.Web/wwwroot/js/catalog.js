@@ -190,7 +190,8 @@
         cart.open();
         const name = root.dataset.productName || 'Item';
         const variantTitle = v.title && v.title !== 'Default' ? ` (${v.title})` : '';
-        toast(`${name}${variantTitle} is in your cart.`);
+        // On phones the drawer fills the screen and already shows the item; a toast would cover its buttons.
+        if (window.matchMedia('(min-width: 768px)').matches) toast(`${name}${variantTitle} is in your cart.`);
       } catch {
         toast('Network problem. Please try again.');
       } finally {
