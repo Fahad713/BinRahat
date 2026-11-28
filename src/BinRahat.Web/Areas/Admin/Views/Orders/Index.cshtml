@@ -1,0 +1,105 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Orders
+@model AdminOrderListViewModel
+@{
+    ViewData["Title"] = "Orders";
+}
+<link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
+<partial name="_OrdersToast" />
+
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="ao-back">Admin</a></p>
+        <h1 class="h-l">Orders</h1>
+    </div>
+    <p class="muted small ao-count">
+        @if (Model.TotalCount == 0)
+        {
+            <span>No orders to show</span>
+        }
+        else
+        {
+            <span>Showing @Model.FirstItem to @Model.LastItem of @Model.TotalCount</span>
+        }
+    </p>
+</div>
+
+<div class="adm-card ao-toolbar">
+    <nav class="ao-chips" aria-label="Filter by status">
+        @foreach (var filter in Model.Filters)
+        {
+            <a class="chip @(filter.IsOn ? "is-on" : null)" href="@filter.Url" aria-current="@(filter.IsOn ? "page" : null)">@filter.Label</a>
+        }
+    </nav>
+    <form class="ao-search" method="get" action="/admin/orders" role="search">
+        @if (Model.Status is not null)
+        {
+            <input type="hidden" name="status" value="@Model.Status" />
+        }
+        <label class="visually-hidden" for="ao-q">Search orders</label>
+        <input id="ao-q" name="q" class="input" type="search" value="@Model.Search" placeholder="Order number, name, phone or email" maxlength="80" />
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <a class="link ao-clear" href="@Model.ClearSearchUrl">Clear</a>
+        }
+    </form>
+</div>
+
+@if (Model.Orders.Count == 0)
+{
+    <div class="adm-card ao-empty">
+        <h2 class="h-m">No orders here yet</h2>
+        <p class="muted">@(string.IsNullOrEmpty(Model.Search) && Model.Status is null ? "New orders will appear here as soon as customers place them." : "Nothing matches this filter. Try another status or search.")</p>
+    </div>
+}
+else
+{
+    <div class="tbox ao-table">
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">City</th>
+                    <th scope="col" class="ao-num">Items</th>
+                    <th scope="col" class="ao-num">Total</th>
+                    <th scope="col">Payment</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td><a class="ao-order" href="@order.DetailsUrl">@order.OrderNumber</a></td>
+                        <td class="ao-nowrap">@order.PlacedAtText</td>
+                        <td>@order.CustomerName</td>
+                        <td class="ao-nowrap"><a href="@order.PhoneHref">@order.PhoneText</a></td>
+                        <td>@order.ShippingCity</td>
+                        <td class="ao-num">@order.ItemCount</td>
+                        <td class="ao-num ao-nowrap">@order.GrandTotalText</td>
+                        <td>
+                            <div class="ao-tags">
+                                <span class="small">@order.PaymentMethodText</span>
+                                <span class="tag tag--@order.PaymentStatusTone">@order.PaymentStatusText</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="ao-tags">
+                                <span class="tag tag--@order.StatusTone">@order.StatusText</span>
+                                @if (order.NeedsCode)
+                                {
+                                    <span class="tag tag--warn" title="The customer has not entered the text-message code yet">Needs code</span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="~/Views/Shop/_Pager.cshtml" model="Model.Pager" />
+}

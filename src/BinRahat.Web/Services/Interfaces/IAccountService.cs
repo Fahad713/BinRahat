@@ -7,6 +7,7 @@ namespace BinRahat.Web.Services.Interfaces;
 public interface IAccountService
 {
     Task<SignInResultDto> LoginAsync(LoginDto dto, CancellationToken ct = default);
-    Task<ServiceResult> RegisterCustomerAsync(RegisterDto dto, CancellationToken ct = default);
+    /// <summary>Creates a customer, signs them in and returns the new user id.</summary>
+    Task<ServiceResult<string>> RegisterCustomerAsync(RegisterDto dto, CancellationToken ct = default);
     Task LogoutAsync();
 }

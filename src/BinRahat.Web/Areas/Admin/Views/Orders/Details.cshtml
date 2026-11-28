@@ -1,0 +1,177 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Orders
+@model AdminOrderDetailsViewModel
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+}
+<link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
+<partial name="_OrdersToast" />
+
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin/orders" class="ao-back">&larr; All orders</a></p>
+        <h1 class="h-l ao-title">@Model.OrderNumber</h1>
+        <p class="muted small ao-sub">Placed @Model.PlacedAtText</p>
+    </div>
+    <div class="ao-tags">
+        <span class="tag tag--@Model.StatusTone">@Model.StatusText</span>
+        <span class="tag tag--@Model.PaymentStatusTone">@Model.PaymentMethodText: @Model.PaymentStatusText</span>
+        @if (Model.NeedsCode)
+        {
+            <span class="tag tag--warn">Needs code</span>
+        }
+    </div>
+</div>
+
+<div class="ao-grid">
+    <div class="ao-col">
+        <section class="adm-card stack" aria-labelledby="ao-items">
+            <h2 class="h-s" id="ao-items">Items</h2>
+            <div class="tbox">
+                <table class="tbl">
+                    <thead>
+                        <tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col" class="ao-num">Price</th><th scope="col" class="ao-num">Qty</th><th scope="col" class="ao-num">Total</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in Model.Lines)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="ao-product">
+                                        <img src="@line.ImageUrl" alt="" width="44" height="55" loading="lazy" />
+                                        <span>
+                                            @line.ProductName
+                                            @if (!string.IsNullOrWhiteSpace(line.VariantTitle))
+                                            {
+                                                <br /><span class="muted small">@line.VariantTitle</span>
+                                            }
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="ao-nowrap small">@line.Sku</td>
+                                <td class="ao-num ao-nowrap">@line.UnitPriceText</td>
+                                <td class="ao-num">@line.Quantity</td>
+                                <td class="ao-num ao-nowrap">@line.LineTotalText</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <dl class="ao-totals">
+                <div><dt>Subtotal</dt><dd>@Model.SubtotalText</dd></div>
+                @if (Model.HasDiscount)
+                {
+                    <div><dt>Discount@(Model.DiscountCodeText is null ? "" : $" ({Model.DiscountCodeText})")</dt><dd>@Model.DiscountText</dd></div>
+                }
+                <div><dt>Delivery</dt><dd>@Model.ShippingText</dd></div>
+                <div class="ao-totals__grand"><dt>Total</dt><dd>@Model.GrandTotalText</dd></div>
+            </dl>
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="ao-history">
+            <h2 class="h-s" id="ao-history">History</h2>
+            <ol class="ao-history">
+                @foreach (var entry in Model.History)
+                {
+                    <li>
+                        <div class="ao-history__top">
+                            <span class="tag tag--@entry.StatusTone">@entry.StatusText</span>
+                            <span class="small muted">@entry.DateText</span>
+                            @if (entry.CustomerNotified == true)
+                            {
+                                <span class="ao-notified">Customer notified</span>
+                            }
+                            else if (entry.CustomerNotified == false)
+                            {
+                                <span class="ao-notified ao-notified--no">Not notified</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(entry.Note))
+                        {
+                            <p class="small ao-history__note">@entry.Note</p>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+
+    <div class="ao-col">
+        <section class="adm-card stack ao-update" aria-labelledby="ao-update">
+            <h2 class="h-s" id="ao-update">Update status</h2>
+            @if (Model.IsClosed)
+            {
+                <p class="muted small">This order is @Model.StatusText.ToLowerInvariant() and can't change any more.</p>
+            }
+            else
+            {
+                <p class="help ao-explain">Moving an order to <b>Confirmed</b>, <b>Shipped</b> or <b>Delivered</b> sends the customer an email and a text message. Cancelling puts the stock back. A delivered cash on delivery order is marked as paid.</p>
+                <form class="stack" method="post" action="/admin/orders/details/@Model.Id" novalidate data-status-form>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly"></div>
+                    <input type="hidden" asp-for="Form.OrderId" />
+                    <div class="field">
+                        <label asp-for="Form.Status"></label>
+                        <select asp-for="Form.Status" asp-items="Model.StatusOptions" class="input" data-status-select></select>
+                        <span asp-validation-for="Form.Status" class="err"></span>
+                    </div>
+                    <div class="stack" data-shipping-fields>
+                        <div class="field">
+                            <label asp-for="Form.CourierName"></label>
+                            <input asp-for="Form.CourierName" class="input" placeholder="e.g. TCS, Leopards, M&amp;P" />
+                            <span asp-validation-for="Form.CourierName" class="err"></span>
+                        </div>
+                        <div class="field">
+                            <label asp-for="Form.TrackingNumber"></label>
+                            <input asp-for="Form.TrackingNumber" class="input" autocomplete="off" />
+                            <span class="help">Shown to the customer on the tracking page and in the shipped message.</span>
+                            <span asp-validation-for="Form.TrackingNumber" class="err"></span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Note"></label>
+                        <textarea asp-for="Form.Note" class="input ao-note" rows="3" placeholder="Only you can see this"></textarea>
+                        <span asp-validation-for="Form.Note" class="err"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Save status</button>
+                </form>
+            }
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="ao-customer">
+            <h2 class="h-s" id="ao-customer">Customer</h2>
+            <dl class="ao-dl">
+                <div><dt>Name</dt><dd>@Model.CustomerName @if (Model.HasAccount){<span class="tag tag--mute">Has account</span>}else{<span class="tag tag--mute">Guest</span>}</dd></div>
+                <div><dt>Phone</dt><dd><a href="@Model.PhoneHref">@Model.PhoneText</a></dd></div>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <div><dt>Email</dt><dd><a href="mailto:@Model.Email">@Model.Email</a></dd></div>
+                }
+            </dl>
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="ao-delivery">
+            <h2 class="h-s" id="ao-delivery">Delivery</h2>
+            <address class="ao-address">
+                <b>@Model.ShippingFullName</b>
+                @foreach (var line in Model.AddressLines)
+                {
+                    <span>@line</span>
+                }
+                <span>@Model.ShippingPhoneText</span>
+            </address>
+            @if (!string.IsNullOrWhiteSpace(Model.CourierName) || !string.IsNullOrWhiteSpace(Model.TrackingNumber))
+            {
+                <dl class="ao-dl">
+                    @if (!string.IsNullOrWhiteSpace(Model.CourierName)) { <div><dt>Courier</dt><dd>@Model.CourierName</dd></div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.TrackingNumber)) { <div><dt>Tracking</dt><dd>@Model.TrackingNumber</dd></div> }
+                </dl>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+            {
+                <div class="ao-cnote"><span class="lbl">Customer note</span><p>@Model.CustomerNote</p></div>
+            }
+        </section>
+    </div>
+</div>
+
+<script src="~/js/orders.js" asp-append-version="true" defer></script>

@@ -48,6 +48,13 @@ public class PaymentService(
         return result;
     }
 
+    public Task<PaymentInitiationResultDto?> ContinueAsync(
+        PaymentMethod method, IReadOnlyDictionary<string, string> fields, CancellationToken ct = default)
+    {
+        var gateway = FindGateway(method);
+        return gateway is null ? Task.FromResult<PaymentInitiationResultDto?>(null) : gateway.ContinueAsync(fields, ct);
+    }
+
     public async Task<PaymentCallbackResultDto> HandleCallbackAsync(
         PaymentMethod method, IReadOnlyDictionary<string, string> fields, CancellationToken ct = default)
     {
@@ -57,8 +64,28 @@ public class PaymentService(
         if (!result.IsValidSignature)
             logger.LogWarning("{Method} callback with an invalid or unchecked signature for {Reference}", method, result.TransactionReference);
 
-        var transaction = await transactions.GetFirstAsync(t => t.TransactionReference == result.TransactionReference, ct: ct);
-        if (transaction is not null)
+        var transaction = string.IsNullOrEmpty(result.TransactionReference)
+            ? null
+            : await transactions.GetFirstAsync(t => t.TransactionReference == result.TransactionReference && t.Method == method, ct: ct);
+        if (transaction is null)
+        {
+            logger.LogWarning("{Method} callback for unknown reference {Reference}", method, result.TransactionReference);
+            result.Status = PaymentStatus.Failed;
+            return result;
+        }
+
+        result.OrderId = transaction.OrderId;
+
+        // A paid attempt is final: a repeated or replayed callback never changes it.
+        if (transaction.Status == PaymentStatus.Paid)
+        {
+            result.Status = PaymentStatus.Paid;
+            return result;
+        }
+
+        // Unsigned or forged data is never written over the attempt.
+        if (!result.IsValidSignature) return result;
+
         {
             await transactions.PatchAsync(transaction.Id, t =>
             {

@@ -1,0 +1,25 @@
+@using BinRahat.Web.Models.ViewModels.Cart
+@model CartViewModel
+@{
+    ViewData["Title"] = "Your cart";
+    ViewData["Description"] = "Review the items in your Bin Rahat cart, apply a discount code and check out.";
+    ViewData["Canonical"] = "/cart";
+    ViewData["NoIndex"] = true;
+}
+
+<section class="banner cart-banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Cart</span>
+        </nav>
+        <h1 class="h-l">Your cart</h1>
+    </div>
+</section>
+
+<section class="cart-page">
+    <div class="wrap" data-cart-page>
+        <partial name="_CartContent" model="Model" />
+    </div>
+</section>

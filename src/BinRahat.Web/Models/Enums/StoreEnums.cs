@@ -63,3 +63,12 @@ public enum ContentPageType
     General = 0,
     Policy = 1
 }
+
+/// <summary>Moments when the customer gets an order email and text message.</summary>
+public enum OrderNotificationEvent
+{
+    Placed = 0,
+    Confirmed = 1,
+    Shipped = 2,
+    Delivered = 3
+}

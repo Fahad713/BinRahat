@@ -70,7 +70,7 @@ public class JazzCashGateway(IOptionsMonitor<PaymentSettings> options) : IPaymen
             Succeeded = true,
             Method = Method,
             TransactionReference = request.TransactionReference,
-            RedirectUrl = Settings.Sandbox ? Settings.SandboxUrl : Settings.LiveUrl,
+            RedirectUrl = Root.UseSimulator ? Root.SiteBaseUrl.TrimEnd('/') + "/payments/simulator/jazzcash" : Settings.Sandbox ? Settings.SandboxUrl : Settings.LiveUrl,
             FormFields = new Dictionary<string, string>(fields),
             IsSandbox = Settings.Sandbox
         });
@@ -108,9 +108,9 @@ public class JazzCashGateway(IOptionsMonitor<PaymentSettings> options) : IPaymen
     }
 
     /// <summary>HMAC-SHA256 over "salt&amp;value1&amp;value2..." (non-empty pp* values sorted by field name), upper-case hex.</summary>
-    private static string ComputeSecureHash(SortedDictionary<string, string> fields, string integritySalt)
+    public static string ComputeSecureHash(IEnumerable<KeyValuePair<string, string>> fields, string integritySalt)
     {
-        var values = fields
+        var values = fields.OrderBy(f => f.Key, StringComparer.Ordinal)
             .Where(f => f.Key.StartsWith("pp", StringComparison.Ordinal) && f.Key != "pp_SecureHash" && !string.IsNullOrEmpty(f.Value))
             .Select(f => f.Value);
         var message = integritySalt + "&" + string.Join("&", values);

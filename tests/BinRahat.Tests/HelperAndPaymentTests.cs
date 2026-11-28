@@ -33,7 +33,7 @@ public class HelperAndPaymentTests
     private static PaymentService CreatePaymentService(PaymentSettings settings)
     {
         var options = new StaticOptions<PaymentSettings>(settings);
-        IPaymentGateway[] gateways = [new CashOnDeliveryGateway(options), new JazzCashGateway(options), new EasypaisaGateway(options)];
+        IPaymentGateway[] gateways = [new CashOnDeliveryGateway(options), new JazzCashGateway(options), new EasypaisaGateway(options, new NoHttpClientFactory(), NullLogger<EasypaisaGateway>.Instance)];
         var context = TestHelpers.CreateContext();
         return new PaymentService(gateways, new PaymentTransactionRepository(context), TestHelpers.CreateMapper(),
             TimeProvider.System, NullLogger<PaymentService>.Instance);

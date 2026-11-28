@@ -1,0 +1,27 @@
+@using BinRahat.Web.Mapping
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model PaymentProblemViewModel
+@{
+    ViewData["Title"] = "Payment not matched";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<section class="auth">
+    <div class="auth__box co-problem reveal">
+        <div class="sec-head">
+            <p class="eyebrow">Payment</p>
+            <h1 class="h-l">Something went wrong</h1>
+            <hr class="rule" />
+            <p class="muted small" style="margin:0">@Model.Message</p>
+            <p class="muted small" style="margin:0">You can check your order any time with its number and your mobile. If money left your account, please get in touch with your order number and we'll sort it out.</p>
+        </div>
+
+        <div class="co-problem__actions">
+            <a class="btn btn-primary btn-block" href="@CheckoutViewProfile.TrackOrderUrl">Track your order</a>
+            <a class="link co-problem__link" href="/">Back to the shop</a>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,57 @@
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model AutoPostFormViewModel
+@{
+    // A tiny stand-alone page so the hand-off is instant: no header, footer or extra scripts.
+    Layout = null;
+    var (heading, line, button) = Model.Kind switch
+    {
+        AutoPostKind.BackToStore => ("Returning you to Bin Rahat", "Hold on a moment while we bring you back to your order.", "Back to Bin Rahat"),
+        AutoPostKind.ProviderConfirm => ($"Confirming your {Model.ProviderName} payment", "This only takes a moment. Please don't close this page.", $"Continue to {Model.ProviderName}"),
+        _ => ($"Taking you to {Model.ProviderName}", $"You'll finish paying securely on {Model.ProviderName}, then come straight back here.", $"Continue to {Model.ProviderName}")
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@heading | Bin Rahat</title>
+    <link rel="icon" type="image/png" href="~/favicon.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+</head>
+<body class="handoff-body">
+    <main class="handoff" aria-live="polite">
+        <img class="handoff__logo" src="~/images/brand/logo-full.png" alt="Bin Rahat" width="120" height="120" />
+        <span class="handoff__spinner" aria-hidden="true"></span>
+        <h1 class="handoff__title">@heading<span class="handoff__dots" aria-hidden="true">...</span></h1>
+        <p class="handoff__line">@line</p>
+        @if (Model.IsSandbox)
+        {
+            <p class="handoff__note"><span class="tag tag--warn">Sandbox</span> Test payment, no real money moves.</p>
+        }
+
+        @* Plain form, no anti-forgery token: it goes to another site (or comes back from one) with exactly these fields. *@
+        <form id="autopost" method="post" action="@Model.Url" asp-antiforgery="false">
+            @foreach (var field in Model.Fields)
+            {
+                <input type="hidden" name="@field.Key" value="@field.Value" />
+            }
+            <noscript>
+                <button type="submit" class="btn btn-primary">@button</button>
+            </noscript>
+            <button type="submit" class="btn btn-outline btn-sm handoff__fallback" data-autopost-fallback hidden>@button</button>
+        </form>
+    </main>
+    <script>
+        (function () {
+            var form = document.getElementById('autopost');
+            // Show a manual button if the browser has not moved on after a few seconds.
+            setTimeout(function () { var b = form.querySelector('[data-autopost-fallback]'); if (b) b.hidden = false; }, 4000);
+            form.submit();
+        })();
+    </script>
+</body>
+</html>
