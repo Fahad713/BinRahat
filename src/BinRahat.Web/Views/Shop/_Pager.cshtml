@@ -1,0 +1,41 @@
+@using BinRahat.Web.Models.ViewModels.Shop
+@model PagerViewModel
+@* Numbered pages with previous / next. Shared by the shop and search pages. *@
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Pages">
+        @if (Model.PreviousUrl is not null)
+        {
+            <a class="pager__link pager__step" href="@(Model.PreviousUrl + Model.Anchor)" rel="prev" aria-label="Previous page"><partial name="_Icons" model='"prev"' /></a>
+        }
+        else
+        {
+            <span class="pager__link pager__step is-disabled" aria-hidden="true"><partial name="_Icons" model='"prev"' /></span>
+        }
+
+        @foreach (var link in Model.Links)
+        {
+            if (link.IsGap)
+            {
+                <span class="pager__gap" aria-hidden="true">…</span>
+            }
+            else if (link.IsCurrent)
+            {
+                <a class="pager__link is-current" href="@(link.Url + Model.Anchor)" aria-current="page" aria-label="Page @link.Number, current page">@link.Number</a>
+            }
+            else
+            {
+                <a class="pager__link" href="@(link.Url + Model.Anchor)" aria-label="Page @link.Number">@link.Number</a>
+            }
+        }
+
+        @if (Model.NextUrl is not null)
+        {
+            <a class="pager__link pager__step" href="@(Model.NextUrl + Model.Anchor)" rel="next" aria-label="Next page"><partial name="_Icons" model='"next"' /></a>
+        }
+        else
+        {
+            <span class="pager__link pager__step is-disabled" aria-hidden="true"><partial name="_Icons" model='"next"' /></span>
+        }
+    </nav>
+}
