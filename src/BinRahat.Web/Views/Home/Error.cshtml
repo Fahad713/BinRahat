@@ -1,0 +1,15 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+
+<section class="not-found">
+    <div class="not-found__code" aria-hidden="true">@Model.StatusCode</div>
+    <h1 class="h-l">Something went wrong</h1>
+    <p class="muted" style="max-width:460px;margin:16px auto 32px">Please try again in a moment. If it keeps happening, contact us and we'll sort it out.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="tiny muted">Reference: <code>@Model.RequestId</code></p>
+    }
+    <a class="btn btn-primary" href="/">Back to home</a>
+</section>

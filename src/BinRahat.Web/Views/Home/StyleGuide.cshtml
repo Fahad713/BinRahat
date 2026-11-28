@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Style guide";
+    var colours = new (string Name, string Hex, string Use)[]
+    {
+        ("Ink", "#1C1A18", "Headings, primary buttons, footer"),
+        ("Text", "#292725", "Body text"),
+        ("Muted", "#6B635A", "Secondary text"),
+        ("Gold", "#B38F55", "Logo gold, outlines, accents"),
+        ("Deep gold", "#7A5B30", "Gold text on light, announcement bar"),
+        ("Cream", "#F5F0E8", "Section bands, banners"),
+        ("Sand", "#EDE5D8", "Image placeholders"),
+        ("Line", "#E3DACB", "Borders and dividers")
+    };
+}
+
+<section class="banner">
+    <div class="wrap">
+        <div class="crumbs"><a href="/">Home</a><span>/</span><span>Style guide</span></div>
+        <h1 class="h-l reveal">Style guide</h1>
+        <p class="muted reveal reveal-delay-1">The building blocks every Bin Rahat page uses.</p>
+    </div>
+</section>
+
+<section class="sec">
+    <div class="wrap stack" style="gap:72px">
+
+        <div class="stack">
+            <p class="eyebrow">Colours</p>
+            <div class="swatches">
+                @foreach (var c in colours)
+                {
+                    <figure>
+                        <div class="chip-color" style="background:@c.Hex"></div>
+                        <figcaption><b>@c.Name · @c.Hex</b>@c.Use</figcaption>
+                    </figure>
+                }
+            </div>
+        </div>
+
+        <div class="stack">
+            <p class="eyebrow">Typography · Cormorant Garamond + Jost</p>
+            <p class="h-xl">Luxury watches</p>
+            <p class="h-xl outline">Exclusive deals</p>
+            <h2 class="h-l">Page title, 52px</h2>
+            <h3 class="h-m">Section title, 34px</h3>
+            <p style="max-width:640px">Body text is Jost at 16px with a 1.65 line height, chosen for easy reading on phones and laptops alike. <a class="link" href="#">Text link</a></p>
+        </div>
+
+        <div class="stack">
+            <p class="eyebrow">Buttons</p>
+            <div class="row">
+                <button class="btn btn-primary" type="button">Add to cart</button>
+                <button class="btn btn-gold" type="button">Shop now</button>
+                <button class="btn btn-outline" type="button">View details</button>
+                <button class="btn btn-primary btn-sm" type="button">Small</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="BinRahat.showToast('This is a toast message.')">Show a toast</button>
+            </div>
+        </div>
+
+        <div class="g2">
+            <div class="stack">
+                <p class="eyebrow">Form fields</p>
+                <div class="field"><label for="sg-name">Full name</label><input id="sg-name" class="input" placeholder="Ayesha Khan" /></div>
+                <div class="field"><label for="sg-phone">Mobile number</label><input id="sg-phone" class="input" placeholder="0300 1234567" /><span class="help">We'll text your order updates here.</span></div>
+                <div class="field"><label for="sg-city">City</label><select id="sg-city" class="input"><option>Lahore</option><option>Karachi</option><option>Islamabad</option></select></div>
+                <label class="check"><input type="checkbox" checked /> Save this address for next time</label>
+            </div>
+            <div class="stack">
+                <p class="eyebrow">Chips, swatches, sizes, tags</p>
+                <div class="row"><span class="chip is-on">All</span><span class="chip">Watches</span><span class="chip">Kurtas</span></div>
+                <div class="row">
+                    <button class="swatch is-on" style="background:#1C1A18" aria-label="Black" type="button"></button>
+                    <button class="swatch" style="background:#7A5B30" aria-label="Brown" type="button"></button>
+                    <button class="swatch" style="background:#F5F0E8" aria-label="Cream" type="button"></button>
+                </div>
+                <div class="row"><button class="size" type="button">S</button><button class="size is-on" type="button">M</button><button class="size" type="button">L</button><button class="size is-out" type="button" disabled>XL</button></div>
+                <div class="row"><span class="tag tag--ok">Delivered</span><span class="tag tag--warn">Pending COD</span><span class="tag tag--info">Shipped</span><span class="tag tag--err">Cancelled</span></div>
+                <div class="qty"><button type="button" aria-label="Less">−</button><span>1</span><button type="button" aria-label="More">+</button></div>
+            </div>
+        </div>
+
+        <div class="stack">
+            <p class="eyebrow">Product card (hover it)</p>
+            <div class="g4">
+                @for (var i = 1; i <= 4; i++)
+                {
+                    <article class="card reveal-on-scroll">
+                        <div class="card__media">
+                            <div class="ph ph--t@(i % 3 + 2) r45 card__main"><span>Product photo</span></div>
+                            <div class="ph ph--dark r45 card__alt"><span>Second photo</span></div>
+                            @if (i == 2)
+                            {
+                                <span class="badge badge--sale">Sale</span>
+                            }
+                            <button class="card__wish" type="button" aria-label="Add to wishlist"><partial name="_Icons" model='"heart"' /></button>
+                            <div class="card__actions"><button class="btn btn-primary" type="button">Add to cart</button><button class="btn btn-outline" style="background:#fff" type="button">Quick view</button></div>
+                        </div>
+                        <span class="card__meta">Watches</span>
+                        <a class="card__name" href="#">Heritage automatic @i</a>
+                        @if (i == 2)
+                        {
+                            <div class="price"><span class="now">Rs 18,500</span><s>Rs 24,000</s></div>
+                        }
+                        else
+                        {
+                            <div class="price">Rs 24,000</div>
+                        }
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+</section>

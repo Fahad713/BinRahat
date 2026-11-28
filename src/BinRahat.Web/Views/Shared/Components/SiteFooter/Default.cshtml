@@ -1,0 +1,96 @@
+@model SiteFooterViewModel
+
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="site-footer__top">
+            <div class="site-footer__brand reveal-on-scroll">
+                <img src="~/images/brand/logo-full-light.png" alt="Bin Rahat" width="230" height="73" loading="lazy" />
+                @if (!string.IsNullOrWhiteSpace(Model.Tagline))
+                {
+                    <p>@Model.Tagline</p>
+                }
+                <div class="social">
+                    @if (Model.InstagramUrl is not null)
+                    {
+                        <a href="@Model.InstagramUrl" aria-label="Instagram" rel="noopener" target="_blank"><partial name="_Icons" model='"instagram"' /></a>
+                    }
+                    @if (Model.FacebookUrl is not null)
+                    {
+                        <a href="@Model.FacebookUrl" aria-label="Facebook" rel="noopener" target="_blank"><partial name="_Icons" model='"facebook"' /></a>
+                    }
+                    @if (Model.TikTokUrl is not null)
+                    {
+                        <a href="@Model.TikTokUrl" aria-label="TikTok" rel="noopener" target="_blank"><partial name="_Icons" model='"tiktok"' /></a>
+                    }
+                    @if (Model.WhatsAppUrl is not null)
+                    {
+                        <a href="@Model.WhatsAppUrl" aria-label="WhatsApp" rel="noopener" target="_blank"><partial name="_Icons" model='"whatsapp"' /></a>
+                    }
+                </div>
+            </div>
+
+            <div class="reveal-on-scroll">
+                <h3>Shop</h3>
+                <ul>
+                    <li><a href="/shop?sort=newest">New arrivals</a></li>
+                    @foreach (var link in Model.ShopLinks)
+                    {
+                        <li><a href="@link.Url">@link.Name</a></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="reveal-on-scroll">
+                <h3>Help</h3>
+                <ul>
+                    <li><a href="/track-order">Track order</a></li>
+                    <li><a href="/pages/shipping">Shipping</a></li>
+                    <li><a href="/pages/returns">Returns</a></li>
+                    <li><a href="/faq">FAQ</a></li>
+                    <li><a href="/contact">Contact us</a></li>
+                </ul>
+            </div>
+
+            <div class="reveal-on-scroll">
+                <h3>Company</h3>
+                <ul>
+                    <li><a href="/about">About</a></li>
+                    <li><a href="/journal">Journal</a></li>
+                    <li><a href="/pages/privacy">Privacy policy</a></li>
+                    <li><a href="/pages/terms">Terms of service</a></li>
+                </ul>
+            </div>
+
+            <div class="reveal-on-scroll">
+                <h3>Stay in touch</h3>
+                <p>New arrivals and private offers, a few times a month.</p>
+                <form class="newsletter-inline" method="post" action="/newsletter/subscribe" novalidate data-newsletter>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Source" value="footer" />
+                    <label for="footer-email" class="visually-hidden">Email address</label>
+                    <input id="footer-email" name="Email" type="email" placeholder="Your email address" autocomplete="email" required />
+                    <button type="submit">Subscribe</button>
+                </form>
+                <p class="newsletter-inline__msg" role="status" aria-live="polite" data-newsletter-msg></p>
+                @{
+                    var contact = new[] { Model.Phone, Model.Email, Model.City is null ? null : $"{Model.City}, Pakistan" }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+                }
+                @if (contact.Length > 0)
+                {
+                    <p class="site-footer__contact">@string.Join(" · ", contact)</p>
+                }
+            </div>
+        </div>
+
+        <div class="site-footer__bottom">
+            <span>© @Model.Year @Model.StoreName. All rights reserved.</span>
+            <div class="pay-badges" aria-label="Payment methods">
+                @foreach (var method in Model.PaymentMethods)
+                {
+                    <span>@method</span>
+                }
+            </div>
+        </div>
+    </div>
+</footer>
