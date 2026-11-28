@@ -19,6 +19,14 @@ public interface IPaymentGateway
 
     Task<PaymentInitiationResultDto> InitiateAsync(PaymentRequestDto request, CancellationToken ct = default);
 
+    /// <summary>
+    /// For providers with more than one browser step (Easypaisa sends back an auth token that must be
+    /// posted to its confirm page): returns the next auto-posted form, or null when <paramref name="fields"/>
+    /// already hold the final result.
+    /// </summary>
+    Task<PaymentInitiationResultDto?> ContinueAsync(IReadOnlyDictionary<string, string> fields, CancellationToken ct = default) =>
+        Task.FromResult<PaymentInitiationResultDto?>(null);
+
     /// <summary>Checks the signature and result of the data the provider posts back.</summary>
     Task<PaymentCallbackResultDto> VerifyCallbackAsync(IReadOnlyDictionary<string, string> fields, CancellationToken ct = default);
 }

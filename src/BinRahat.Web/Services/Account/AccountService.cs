@@ -33,26 +33,26 @@ public class AccountService(
         return new SignInResultDto { Succeeded = true, IsAdmin = await userManager.IsInRoleAsync(user, AppRoles.Admin) };
     }
 
-    public async Task<ServiceResult> RegisterCustomerAsync(RegisterDto dto, CancellationToken ct = default)
+    public async Task<ServiceResult<string>> RegisterCustomerAsync(RegisterDto dto, CancellationToken ct = default)
     {
         if (!string.IsNullOrWhiteSpace(dto.PhoneNumber))
         {
             var phone = PhoneNumberHelper.NormalizePakistaniMobile(dto.PhoneNumber);
-            if (phone is null) return ServiceResult.Failure("Enter a Pakistani mobile number, e.g. 0300 1234567.");
+            if (phone is null) return ServiceResult<string>.Failure("Enter a Pakistani mobile number, e.g. 0300 1234567.");
             dto.PhoneNumber = phone;
         }
 
         if (await userManager.FindByEmailAsync(dto.Email.Trim()) is not null)
-            return ServiceResult.Failure("An account with this email already exists. Try signing in.");
+            return ServiceResult<string>.Failure("An account with this email already exists. Try signing in.");
 
         var user = mapper.Map<ApplicationUser>(dto);
         var created = await userManager.CreateAsync(user, dto.Password);
-        if (!created.Succeeded) return ServiceResult.Failure(created.Errors.Select(e => e.Description).ToArray());
+        if (!created.Succeeded) return ServiceResult<string>.Failure(created.Errors.Select(e => e.Description).ToArray());
 
         await userManager.AddToRoleAsync(user, AppRoles.Customer);
         await signInManager.SignInAsync(user, isPersistent: false);
         logger.LogInformation("New customer account {UserId}", user.Id);
-        return ServiceResult.Success();
+        return ServiceResult<string>.Success(user.Id);
     }
 
     public Task LogoutAsync() => signInManager.SignOutAsync();

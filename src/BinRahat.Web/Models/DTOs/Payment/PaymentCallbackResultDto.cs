@@ -11,4 +11,7 @@ public class PaymentCallbackResultDto
     public string? ProviderTransactionId { get; set; }
     public string? ResponseCode { get; set; }
     public string? ResponseMessage { get; set; }
+
+    /// <summary>The order this payment belongs to (filled by the payment service from its records).</summary>
+    public int? OrderId { get; set; }
 }

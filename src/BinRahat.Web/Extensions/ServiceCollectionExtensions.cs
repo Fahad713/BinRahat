@@ -13,6 +13,7 @@ using BinRahat.Web.Services.Interfaces;
 using BinRahat.Web.Services.Layout;
 using BinRahat.Web.Services.Notifications;
 using BinRahat.Web.Services.Payments;
+using BinRahat.Web.Services.Sales;
 using BinRahat.Web.Services.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -92,6 +93,7 @@ public static class ServiceCollectionExtensions
         services.Configure<SmsSettings>(configuration.GetSection(SmsSettings.SectionName));
         services.Configure<PaymentSettings>(configuration.GetSection(PaymentSettings.SectionName));
         services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
+        services.Configure<CheckoutSettings>(configuration.GetSection(CheckoutSettings.SectionName));
 
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
@@ -118,10 +120,21 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INotificationService, NotificationService>();
 
         // Payments: one IPaymentGateway per method. Add Meezan / UBL here later.
+        services.AddHttpClient(nameof(EasypaisaGateway), c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddScoped<IPaymentGateway, CashOnDeliveryGateway>();
         services.AddScoped<IPaymentGateway, JazzCashGateway>();
         services.AddScoped<IPaymentGateway, EasypaisaGateway>();
         services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IPaymentSimulatorService, PaymentSimulatorService>();
+
+        // Cart, checkout and orders (phase 4)
+        services.AddScoped<ICartTokenStore, CartTokenStore>();
+        services.AddScoped<IOrderAccessService, OrderAccessService>();
+        services.AddScoped<IPricingService, PricingService>();
+        services.AddScoped<ICartService, CartService>();
+        services.AddScoped<IOtpService, OtpService>();
+        services.AddScoped<IOrderNotificationService, OrderNotificationService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         return services;
     }

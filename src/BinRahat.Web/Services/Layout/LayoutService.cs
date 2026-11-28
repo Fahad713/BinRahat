@@ -9,6 +9,7 @@ public class LayoutService(
     IStoreSettingService storeSettings,
     ICategoryService categories,
     IPaymentService payments,
+    ICartService cartService,
     ICurrentUserService currentUser,
     IMapper mapper) : ILayoutService
 {
@@ -22,7 +23,7 @@ public class LayoutService(
         header.IsSignedIn = currentUser.IsAuthenticated;
         header.IsAdmin = currentUser.IsInRole(AppRoles.Admin);
         header.UserFirstName = currentUser.FullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-        header.CartCount = 0; // The cart arrives in phase 4.
+        header.CartCount = await cartService.GetCountAsync(ct);
         return header;
     }
 

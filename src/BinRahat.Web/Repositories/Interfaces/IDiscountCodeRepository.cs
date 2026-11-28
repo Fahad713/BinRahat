@@ -2,7 +2,9 @@
 
 namespace BinRahat.Web.Repositories.Interfaces;
 
-/// <summary>Data access for <see cref="DiscountCode"/>. Add DiscountCode-specific LINQ queries here.</summary>
+/// <summary>Data access for <see cref="DiscountCode"/>.</summary>
 public interface IDiscountCodeRepository : IGenericRepository<DiscountCode>
 {
+    /// <summary>An active code, ignoring upper/lower case and spaces.</summary>
+    Task<DiscountCode?> GetByCodeAsync(string code, CancellationToken ct = default);
 }

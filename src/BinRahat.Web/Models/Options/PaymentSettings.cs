@@ -12,6 +12,13 @@ public class PaymentSettings
     /// <summary>Public base URL of the site, used to build gateway return URLs.</summary>
     public string SiteBaseUrl { get; set; } = "https://localhost:7222";
 
+    /// <summary>
+    /// Development: send JazzCash and Easypaisa payments to the store's own sandbox simulator page
+    /// (/payments/simulator/{method}) instead of the provider, until sandbox merchant accounts exist.
+    /// The simulator signs its answer exactly like the provider, so the real checks run.
+    /// </summary>
+    public bool UseSimulator { get; set; }
+
     public CashOnDeliverySettings CashOnDelivery { get; set; } = new();
     public JazzCashSettings JazzCash { get; set; } = new();
     public EasypaisaSettings Easypaisa { get; set; } = new();
@@ -46,5 +53,16 @@ public class EasypaisaSettings
     public string SandboxUrl { get; set; } = "https://easypaystg.easypaisa.com.pk/easypay/Index.jsf";
     public string LiveUrl { get; set; } = "https://easypay.easypaisa.com.pk/easypay/Index.jsf";
     public string ReturnPath { get; set; } = "/payments/easypaisa/return";
+    /// <summary>Easypay sends the customer here after the confirm step, with the final status.</summary>
+    public string CompletePath { get; set; } = "/payments/easypaisa/complete";
+    public string SandboxConfirmUrl { get; set; } = "https://easypaystg.easypaisa.com.pk/easypay/Confirm.jsf";
+    public string LiveConfirmUrl { get; set; } = "https://easypay.easypaisa.com.pk/easypay/Confirm.jsf";
+
+    /// <summary>Transaction inquiry API: confirms a payment with Easypay before the order is marked paid.</summary>
+    public string? AccountNumber { get; set; }
+    public string? ApiUsername { get; set; }
+    public string? ApiPassword { get; set; }
+    public string SandboxInquiryUrl { get; set; } = "https://easypaystg.easypaisa.com.pk/easypay-service/rest/v4/inquire-transaction";
+    public string LiveInquiryUrl { get; set; } = "https://easypay.easypaisa.com.pk/easypay-service/rest/v4/inquire-transaction";
     public int ExpiryHours { get; set; } = 24;
 }

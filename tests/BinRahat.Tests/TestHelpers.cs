@@ -32,3 +32,15 @@ internal static class TestHelpers
     public static IMapper CreateMapper() =>
         new MapperConfiguration(cfg => cfg.AddMaps(typeof(CategoryProfile).Assembly), NullLoggerFactory.Instance).CreateMapper();
 }
+
+internal sealed class NoHttpClientFactory : IHttpClientFactory
+{
+    public HttpClient CreateClient(string name) => new();
+}
+
+internal sealed class TestOptions<T>(T value) : Microsoft.Extensions.Options.IOptionsMonitor<T>
+{
+    public T CurrentValue => value;
+    public T Get(string? name) => value;
+    public IDisposable? OnChange(Action<T, string?> listener) => null;
+}
