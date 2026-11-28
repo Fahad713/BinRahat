@@ -79,6 +79,9 @@ public class HomePageTests
                 new() { Id = 4, Name = "Hidden", Slug = "hidden", ShowInMenu = false, IsActive = true }
             ]);
 
+        public async Task<IReadOnlyList<CategoryDto>> GetTopLevelAsync(CancellationToken ct = default) =>
+            (await GetAllAsync(ct: ct)).Where(c => c.ParentCategoryId is null && c.ShowInMenu).ToList();
+
         public Task<CategoryDto?> GetByIdAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<CategoryMenuItemDto>> GetMenuAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ServiceResult<CategoryDto>> CreateAsync(CreateCategoryDto dto, CancellationToken ct = default) => throw new NotSupportedException();

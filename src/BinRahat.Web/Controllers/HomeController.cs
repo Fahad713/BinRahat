@@ -31,7 +31,7 @@ public class HomeController(
                 await TabAsync("sale", "On sale", new ProductFilterDto { OnSaleOnly = true }, ct)
             ],
             Categories = mapper.Map<List<HomeCategoryTileViewModel>>(
-                (await categories.GetAllAsync(ct: ct)).Where(c => c.ParentCategoryId is null && c.ShowInMenu)),
+                await categories.GetTopLevelAsync(ct)),
             Testimonials = mapper.Map<List<TestimonialViewModel>>(await homeContent.GetTestimonialsAsync(ct)),
             Brands = mapper.Map<List<HomeBrandViewModel>>(await homeContent.GetHomeBrandsAsync(ct))
         };
