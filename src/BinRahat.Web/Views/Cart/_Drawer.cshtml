@@ -1,0 +1,74 @@
+@using BinRahat.Web.Models.ViewModels.Cart
+@model CartViewModel
+@*
+    The cart drawer body. The shell (panel, heading, close button) lives in _Layout; cart.js fetches this
+    from /cart/drawer the first time the drawer opens and swaps in the copy every cart change returns.
+*@
+@{
+    ViewData["CartLinePrefix"] = "d";
+}
+<div class="cart-drawer__content" data-cart-count-value="@Model.ItemCount">
+    @if (Model.IsEmpty)
+    {
+        <div class="cart-empty">
+            <span class="cart-empty__icon"><partial name="_Icons" model='"bag"' /></span>
+            <p class="cart-empty__title">Your cart is empty</p>
+            <p class="small muted">Find something you love and it will wait for you here.</p>
+            <a class="btn btn-primary" href="/shop">Continue shopping</a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-drawer__scroll">
+            @if (Model.HasFreeShippingOffer)
+            {
+                <partial name="_FreeShipping" model="Model" />
+            }
+            @if (Model.Warnings.Count > 0)
+            {
+                <ul class="cart-notes" role="status">
+                    @foreach (var warning in Model.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            }
+            <ul class="cart-lines" role="list" aria-label="Items in your cart">
+                @foreach (var line in Model.Lines)
+                {
+                    <partial name="_CartLine" model="line" />
+                }
+            </ul>
+        </div>
+
+        <div class="cart-drawer__foot">
+            <div class="cart-drawer__row">
+                <span>Subtotal</span>
+                <strong>@Model.SubtotalText</strong>
+            </div>
+            @if (Model.HasDiscount)
+            {
+                <div class="cart-drawer__row cart-drawer__row--saving">
+                    <span>Discount <span class="tag tag--ok">@Model.DiscountCode</span></span>
+                    <span>−@Model.DiscountTotalText</span>
+                </div>
+            }
+            <p class="cart-drawer__note">Delivery and discount codes are added at checkout.</p>
+            @if (Model.HasUnavailableItems)
+            {
+                <p class="cart-drawer__alert">Please remove the items that are no longer available to check out.</p>
+            }
+            <div class="cart-drawer__actions">
+                <a class="btn btn-outline" href="/cart">View cart</a>
+                @if (Model.CanCheckout)
+                {
+                    <a class="btn btn-primary" href="/checkout">Checkout</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-primary" disabled>Checkout</button>
+                }
+            </div>
+        </div>
+    }
+</div>

@@ -163,14 +163,40 @@
     $('[data-qty-inc]', root)?.addEventListener('click', () => step(1));
     qtyInput?.addEventListener('change', () => step(0));
 
-    // The cart arrives in phase 4: until then, confirm the choice with a toast.
-    $('[data-add-to-cart]', root)?.addEventListener('submit', (e) => {
+    // Add to cart with fetch, then show the updated cart drawer (cart.js). Without cart.js the form posts normally.
+    const addForm = $('[data-add-to-cart]', root);
+    addForm?.addEventListener('submit', async (e) => {
+      const cart = window.BinRahat?.cart;
+      if (!cart) return;
       e.preventDefault();
       const v = current();
-      if (!v || v.stock <= 0) return;
-      const name = root.dataset.productName || 'Item';
-      const title = v.title && v.title !== 'Default' ? ` (${v.title})` : '';
-      toast(`${name}${title} × ${qtyInput?.value || 1}: the cart opens in the next update.`);
+      if (!v || v.stock <= 0 || addForm.dataset.busy) return;
+      addForm.dataset.busy = '1';
+      addButton?.classList.add('is-loading');
+      try {
+        const res = await fetch(addForm.action, {
+          method: 'POST',
+          body: new FormData(addForm),
+          headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+          credentials: 'same-origin'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (typeof data.drawerHtml === 'string' || data.count !== undefined) cart.refresh(data.drawerHtml, data.count);
+        if (!res.ok || data.ok === false) { toast(data.message || 'Please try again.'); return; }
+
+        // Close the quick view first and wait for it, so its focus return does not fight the drawer.
+        const qv = $('[data-quick-view-dialog]');
+        if (qv?.open) await new Promise((done) => { qv.addEventListener('close', () => setTimeout(done), { once: true }); qv.close(); });
+        cart.open();
+        const name = root.dataset.productName || 'Item';
+        const variantTitle = v.title && v.title !== 'Default' ? ` (${v.title})` : '';
+        toast(`${name}${variantTitle} is in your cart.`);
+      } catch {
+        toast('Network problem. Please try again.');
+      } finally {
+        delete addForm.dataset.busy;
+        addButton?.classList.remove('is-loading');
+      }
     });
 
     render();

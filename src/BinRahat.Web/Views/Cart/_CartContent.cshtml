@@ -1,0 +1,136 @@
+@using BinRahat.Web.Controllers
+@using BinRahat.Web.Models.ViewModels.Cart
+@model CartViewModel
+@*
+    The cart page body: lines, discount code and order summary. Rendered by Index and returned as
+    "pageHtml" by every cart change made with fetch on this page (cart.js swaps it in).
+*@
+@{
+    ViewData["CartLinePrefix"] = "p";
+    var discountError = TempData[CartController.DiscountErrorKey] as string;
+    var pieces = Model.ItemCount == 1 ? "1 item" : $"{Model.ItemCount} items";
+}
+@if (Model.IsEmpty)
+{
+    <div class="cart-empty cart-empty--page">
+        <span class="cart-empty__icon"><partial name="_Icons" model='"bag"' /></span>
+        <h2 class="cart-empty__title">Your cart is empty</h2>
+        <p class="muted">Take a look around the collection. Anything you add will be waiting for you here.</p>
+        <a class="btn btn-primary" href="/shop">Continue shopping</a>
+    </div>
+}
+else
+{
+    <div class="cart-page__grid">
+        <div class="cart-page__main">
+            @if (Model.Warnings.Count > 0)
+            {
+                <ul class="cart-notes" role="status">
+                    @foreach (var warning in Model.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            }
+            @if (Model.HasUnavailableItems)
+            {
+                <p class="cart-notes cart-notes--err" role="alert">Some items are no longer available. Please remove them to check out.</p>
+            }
+            @if (Model.HasFreeShippingOffer)
+            {
+                <partial name="_FreeShipping" model="Model" />
+            }
+
+            <div class="cart-page__head" aria-hidden="true">
+                <span class="lbl">Product</span>
+                <span class="lbl">Total</span>
+            </div>
+            <ul class="cart-lines" role="list" aria-label="Items in your cart">
+                @foreach (var line in Model.Lines)
+                {
+                    <partial name="_CartLine" model="line" />
+                }
+            </ul>
+            <a class="link cart-page__back" href="/shop">Continue shopping</a>
+        </div>
+
+        <aside class="cart-summary panel panel--cream" aria-labelledby="cart-summary-title">
+            <h2 id="cart-summary-title" class="cart-summary__title">Order summary</h2>
+
+            <div class="cart-discount" id="discount">
+                @if (Model.DiscountCode is not null)
+                {
+                    <div class="cart-discount__applied">
+                        <p class="cart-discount__code">
+                            <span class="tag tag--ok">@Model.DiscountCode</span>
+                            @if (Model.HasDiscount)
+                            {
+                                <span class="small">You save @Model.DiscountTotalText</span>
+                            }
+                        </p>
+                        <form method="post" action="/cart/discount/remove" data-cart-form>
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="cart-discount__remove" data-focus="discount-remove">Remove code</button>
+                        </form>
+                    </div>
+                    @if (Model.DiscountMessage is not null)
+                    {
+                        <p class="cart-discount__msg" role="status">@Model.DiscountMessage</p>
+                    }
+                }
+                else
+                {
+                    <form class="cart-discount__form" method="post" action="/cart/discount" data-cart-form data-cart-discount novalidate>
+                        @Html.AntiForgeryToken()
+                        <label class="lbl" for="cart-code">Discount code</label>
+                        <div class="cart-discount__row">
+                            <input id="cart-code" class="input" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                   maxlength="40" placeholder="Enter your code" aria-describedby="cart-code-error" data-focus="discount-code" />
+                            <button type="submit" class="btn btn-outline btn-sm" data-focus="discount-apply">Apply</button>
+                        </div>
+                        <p class="err cart-discount__error" id="cart-code-error" role="alert" data-discount-error>@discountError</p>
+                    </form>
+                }
+            </div>
+
+            <dl class="cart-summary__rows">
+                <div class="cart-summary__row">
+                    <dt>Subtotal (@pieces)</dt>
+                    <dd>@Model.SubtotalText</dd>
+                </div>
+                @if (Model.HasDiscount)
+                {
+                    <div class="cart-summary__row cart-summary__row--saving">
+                        <dt>Discount (@Model.DiscountCode)</dt>
+                        <dd>−@Model.DiscountTotalText</dd>
+                    </div>
+                }
+                <div class="cart-summary__row">
+                    <dt>Delivery</dt>
+                    <dd>@Model.ShippingText</dd>
+                </div>
+            </dl>
+            @if (Model.AmountToFreeShippingText is not null)
+            {
+                <p class="cart-summary__hint">Add @Model.AmountToFreeShippingText more for free delivery.</p>
+            }
+
+            <hr class="divider" />
+            <div class="cart-summary__total">
+                <span>Total</span>
+                <strong>@Model.GrandTotalText</strong>
+            </div>
+            <p class="cart-summary__hint">Prices are in PKR. Pay by cash on delivery, JazzCash or Easypaisa.</p>
+
+            @if (Model.CanCheckout)
+            {
+                <a class="btn btn-primary btn-block" href="/checkout">Checkout</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary btn-block" disabled aria-describedby="cart-checkout-why">Checkout</button>
+                <p class="cart-summary__hint" id="cart-checkout-why">Remove the items that are no longer available to continue.</p>
+            }
+        </aside>
+    </div>
+}
