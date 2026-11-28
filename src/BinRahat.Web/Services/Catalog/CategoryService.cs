@@ -42,6 +42,12 @@ public class CategoryService(
         return menu;
     }
 
+    public async Task<IReadOnlyList<CategoryDto>> GetTopLevelAsync(CancellationToken ct = default)
+    {
+        var categories = await repository.GetAllAsync(c => c.ParentCategoryId == null && c.ShowInMenu, ct: ct);
+        return mapper.Map<List<CategoryDto>>(categories.OrderBy(c => c.SortOrder).ThenBy(c => c.Name));
+    }
+
     // ---------- Post ----------
     public async Task<ServiceResult<CategoryDto>> CreateAsync(CreateCategoryDto dto, CancellationToken ct = default)
     {

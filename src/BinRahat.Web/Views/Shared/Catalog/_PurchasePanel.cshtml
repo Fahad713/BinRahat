@@ -1,0 +1,65 @@
+@model ProductPurchaseViewModel
+@*
+    The buy block: price, option pickers, stock, quantity, add to cart, wishlist.
+    Shared by the quick view and the product page. wwwroot/js/catalog.js wires every [data-purchase]
+    root (picks the variant, updates price/stock/buttons and fires a "variant:change" event with the variant).
+    ViewData["PurchaseIdPrefix"] keeps element ids unique when two panels are on one page.
+*@
+@{
+    var prefix = ViewData["PurchaseIdPrefix"] as string ?? "p" + Model.Id;
+}
+<div class="purchase" data-purchase data-product-id="@Model.Id" data-product-name="@Model.Name">
+    <script type="application/json" data-variants>@Html.Raw(Model.VariantsJson)</script>
+
+    <div class="price purchase__price" aria-live="polite">
+        <s data-was @(Model.CompareAtPriceText is null ? "hidden" : "")><span class="visually-hidden">Was </span><span data-was-text>@Model.CompareAtPriceText</span></s>
+        <span class="@(Model.CompareAtPriceText is null ? "" : "now")" data-price>@Model.PriceText</span>
+        <span class="tag tag--warn" data-off @(Model.DiscountPercent > 0 ? "" : "hidden")>Save&nbsp;<span data-off-text>@Model.DiscountPercent</span>%</span>
+    </div>
+
+    <form class="purchase__form" method="post" action="/cart/add" data-add-to-cart>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="productId" value="@Model.Id" />
+        <input type="hidden" name="variantId" value="@Model.DefaultVariantId" data-variant-id />
+
+        @for (var i = 0; i < Model.Options.Count; i++)
+        {
+            var option = Model.Options[i];
+            var groupId = $"{prefix}-opt-{i}";
+            <fieldset class="purchase__option" data-option="@i">
+                <legend class="lbl">@option.Name: <span class="purchase__chosen" data-option-label></span></legend>
+                <div class="purchase__values" role="radiogroup" aria-labelledby="@groupId">
+                    <span id="@groupId" class="visually-hidden">@option.Name</span>
+                    @foreach (var value in option.Values)
+                    {
+                        if (option.IsColour)
+                        {
+                            <button type="button" class="swatch" data-value-id="@value.Id" data-value="@value.Value" role="radio" aria-checked="false"
+                                    aria-label="@value.Value" title="@value.Value" style="background:@(value.Hex ?? "#CDBFAA")"></button>
+                        }
+                        else
+                        {
+                            <button type="button" class="size" data-value-id="@value.Id" data-value="@value.Value" role="radio" aria-checked="false">@value.Value</button>
+                        }
+                    }
+                </div>
+            </fieldset>
+        }
+
+        <p class="stock" data-stock aria-live="polite"></p>
+
+        <div class="purchase__row">
+            <div class="qty" data-qty>
+                <button type="button" data-qty-dec aria-label="Decrease quantity">−</button>
+                <label for="@prefix-qty" class="visually-hidden">Quantity</label>
+                <input id="@prefix-qty" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" data-qty-input />
+                <button type="button" data-qty-inc aria-label="Increase quantity">+</button>
+            </div>
+            <button type="submit" class="btn btn-primary purchase__add" data-add-button>Add to cart</button>
+            <button type="button" class="btn btn-outline purchase__wish @(Model.IsWishlisted ? "is-on" : "")" data-wishlist="@Model.Id"
+                    aria-pressed="@(Model.IsWishlisted ? "true" : "false")" aria-label="@(Model.IsWishlisted ? "Remove from wishlist" : "Add to wishlist")">
+                <partial name="_Icons" model='"heart"' />
+            </button>
+        </div>
+    </form>
+</div>

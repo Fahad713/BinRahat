@@ -104,13 +104,16 @@
     </div>
 
     <div class="search-panel" id="search-panel" hidden data-search-panel>
+        <link rel="stylesheet" href="~/css/search.css" asp-append-version="true" />
         <div class="wrap">
-            <form class="search-panel__form" action="/search" method="get" role="search">
+            <form class="search-panel__form" action="/search" method="get" role="search" data-live-search>
                 <label for="site-search" class="visually-hidden">Search the store</label>
                 <partial name="_Icons" model='"search"' />
-                <input id="site-search" name="q" type="search" placeholder="Search watches, kurtas, leather goods..." autocomplete="off" />
+                <input id="site-search" name="q" type="search" placeholder="Search watches, kurtas, leather goods..." autocomplete="off" maxlength="80" data-live-input />
                 <button type="button" class="icon-btn" aria-label="Close search" data-search-close><partial name="_Icons" model='"close"' /></button>
             </form>
+            @* Live results, filled by search.js as the customer types. *@
+            <div class="live-results" data-live-results hidden></div>
             <p class="search-panel__hint">Popular: <a href="/search?q=watch">Watches</a> · <a href="/search?q=kurta">Kurtas</a> · <a href="/search?q=shawl">Shawls</a> · <a href="/search?q=wallet">Wallets</a></p>
         </div>
     </div>

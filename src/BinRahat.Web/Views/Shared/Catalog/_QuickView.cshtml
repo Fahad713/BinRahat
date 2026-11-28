@@ -1,0 +1,38 @@
+@model ProductPurchaseViewModel
+@* Quick-view content, loaded into the <dialog data-quick-view-dialog> in _Layout by catalog.js. *@
+@{
+    ViewData["PurchaseIdPrefix"] = "qv" + Model.Id;
+    var first = Model.Images[0];
+}
+<div class="qv" data-gallery>
+    <div class="qv__media">
+        <img class="qv__img" src="@first.Url" alt="@first.Alt" width="800" height="1000" data-gallery-main />
+        @if (Model.Images.Count > 1)
+        {
+            <div class="qv__thumbs">
+                @for (var i = 0; i < Model.Images.Count; i++)
+                {
+                    var image = Model.Images[i];
+                    <button type="button" class="qv__thumb @(i == 0 ? "is-on" : "")" data-gallery-thumb="@image.Url" data-image-id="@image.Id"
+                            aria-label="Show photo @(i + 1)" aria-pressed="@(i == 0 ? "true" : "false")">
+                        <img src="@image.Url" alt="" width="80" height="100" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+    </div>
+    <div class="qv__info">
+        <p class="eyebrow">@(Model.BrandName is null ? Model.CategoryName : $"{Model.BrandName} · {Model.CategoryName}")</p>
+        <h2 class="h-m qv__title" id="qv-title">@Model.Name</h2>
+        @if (Model.ReviewCount > 0)
+        {
+            <div class="row qv__rating"><partial name="Catalog/_Stars" model="Model.AverageRating" /><span class="small muted">@Model.ReviewCount review@(Model.ReviewCount == 1 ? "" : "s")</span></div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+        {
+            <p class="muted qv__desc">@Model.ShortDescription</p>
+        }
+        <partial name="Catalog/_PurchasePanel" model="Model" view-data="ViewData" />
+        <a class="link qv__more" href="@Model.Url">View full details</a>
+    </div>
+</div>

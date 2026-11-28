@@ -1,10 +1,31 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+    @{
+        var pageTitle = ViewData["Title"] is string title ? $"{title} | Bin Rahat" : "Bin Rahat | Clothing, watches and accessories";
+        var pageDescription = ViewData["Description"] as string ?? "Bin Rahat: considered clothing, watches and leather goods. Cash on delivery across Pakistan.";
+        var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        // Views may set ViewData["Canonical"] (a path like "/shop/watches") and ViewData["OgImage"] (a path or URL).
+        var canonical = ViewData["Canonical"] as string ?? Context.Request.Path.Value;
+        var ogImage = ViewData["OgImage"] as string ?? "/images/brand/logo-full.png";
+        string Absolute(string? url) => string.IsNullOrEmpty(url) ? origin : url.StartsWith("http") ? url : origin + url;
+    }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@(ViewData["Title"] is string title ? $"{title} | Bin Rahat" : "Bin Rahat | Clothing, watches and accessories")</title>
-    <meta name="description" content="@(ViewData["Description"] as string ?? "Bin Rahat: considered clothing, watches and leather goods. Cash on delivery across Pakistan.")" />
+    <title>@pageTitle</title>
+    <meta name="description" content="@pageDescription" />
+    @if (ViewData["NoIndex"] is true)
+    {
+        <meta name="robots" content="noindex, follow" />
+    }
+    <link rel="canonical" href="@Absolute(canonical)" />
+    <meta property="og:site_name" content="Bin Rahat" />
+    <meta property="og:type" content="@(ViewData["OgType"] as string ?? "website")" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@pageDescription" />
+    <meta property="og:url" content="@Absolute(canonical)" />
+    <meta property="og:image" content="@Absolute(ogImage)" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#1C1A18" />
     <link rel="icon" type="image/png" href="~/favicon.png" />
 
@@ -12,6 +33,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@400;500&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -34,7 +56,16 @@
         <div class="toast" role="status" aria-live="polite" data-toast></div>
     }
 
+    @* Quick view pop-up (filled by catalog.js) and the anti-forgery token used by its fetch calls. *@
+    <dialog class="qv-dialog" aria-labelledby="qv-title" data-quick-view-dialog>
+        <button type="button" class="icon-btn qv-dialog__close" aria-label="Close" data-quick-view-close><partial name="_Icons" model='"close"' /></button>
+        <div class="qv-dialog__body" data-quick-view-body></div>
+    </dialog>
+    <form hidden data-antiforgery>@Html.AntiForgeryToken()</form>
+
     <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/catalog.js" asp-append-version="true" defer></script>
+    <script src="~/js/search.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

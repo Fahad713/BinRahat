@@ -1,0 +1,329 @@
+@using System.Text.Json
+@using BinRahat.Web.Models.ViewModels.Shop
+@model ShopPageViewModel
+@{
+    ViewData["Title"] = Model.MetaTitle;
+    ViewData["Description"] = Model.MetaDescription;
+    ViewData["Canonical"] = Model.Page > 1 ? $"{Model.BasePath}?page={Model.Page}" : Model.BasePath;
+    if (Model.Query.HasFilters() || Model.Query.HasCustomSort()) ViewData["NoIndex"] = true;
+    if (Model.BannerImageUrl is not null) ViewData["OgImage"] = Model.BannerImageUrl;
+
+    var q = Model.Query;
+    var f = Model.Facets;
+    var hasPriceRange = f.PriceMax > f.PriceMin;
+    var activeCount = Model.ActiveFilters.Count;
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+
+    var breadcrumbLd = new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = Model.Breadcrumbs.Select((c, i) => new Dictionary<string, object>
+        {
+            ["@type"] = "ListItem", ["position"] = i + 1, ["name"] = c.Name, ["item"] = origin + c.Url
+        })
+    };
+    var itemListLd = new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "ItemList",
+        ["name"] = Model.Heading,
+        ["numberOfItems"] = Model.TotalCount,
+        ["itemListElement"] = Model.Products.Select((p, i) => new Dictionary<string, object>
+        {
+            ["@type"] = "ListItem", ["position"] = Model.FirstItem + i, ["url"] = origin + p.Url, ["name"] = p.Name
+        })
+    };
+}
+
+@section Head {
+    @* Mark JS early so the mobile filter drawer is in place from the first paint (site.js sets it again later). *@
+    <script>document.documentElement.classList.add('js')</script>
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+    @if (Model.Pager.PreviousUrl is not null)
+    {
+        <link rel="prev" href="@(origin + Model.Pager.PreviousUrl)" />
+    }
+    @if (Model.Pager.NextUrl is not null)
+    {
+        <link rel="next" href="@(origin + Model.Pager.NextUrl)" />
+    }
+    <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(breadcrumbLd))</script>
+    @if (Model.Products.Count > 0)
+    {
+        <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(itemListLd))</script>
+    }
+}
+
+<section class="banner shop-banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <ol class="crumbs__list">
+                @for (var i = 0; i < Model.Breadcrumbs.Count; i++)
+                {
+                    var crumb = Model.Breadcrumbs[i];
+                    var isLast = i == Model.Breadcrumbs.Count - 1;
+                    <li>
+                        @if (isLast)
+                        {
+                            <span aria-current="page">@crumb.Name</span>
+                        }
+                        else
+                        {
+                            <a href="@crumb.Url">@crumb.Name</a>
+                        }
+                    </li>
+                }
+            </ol>
+        </nav>
+        <h1 class="h-l">@Model.Heading</h1>
+        <p class="muted shop-banner__text">@Model.Description</p>
+    </div>
+</section>
+
+<div class="sec shop">
+    <div class="wrap">
+        @if (Model.CategoryTiles.Count > 0)
+        {
+            <nav class="shop-tiles" aria-label="Shop by category">
+                @foreach (var tile in Model.CategoryTiles)
+                {
+                    <a class="shop-tile" href="@tile.Url">
+                        <img class="shop-tile__img" src="@tile.ImageUrl" alt="" width="600" height="800" decoding="async" />
+                        <span class="shop-tile__label">@tile.Name</span>
+                    </a>
+                }
+            </nav>
+        }
+
+        <div class="shop-layout" data-shop>
+            <div class="shop-filters__overlay" data-filters-close></div>
+            <aside class="shop-filters" id="shop-filters" aria-label="Filters" data-filters>
+                <form id="shop-filter-form" class="shop-filters__form" method="get" action="@(Model.BasePath)#results" data-filter-form>
+                    <div class="shop-filters__head">
+                        <h2 class="shop-filters__title">Filters</h2>
+                        <button type="button" class="icon-btn" aria-label="Close filters" data-filters-close><partial name="_Icons" model='"close"' /></button>
+                    </div>
+
+                    <div class="shop-filters__body">
+                        <div class="between shop-filters__top">
+                            <span class="lbl">Filter by</span>
+                            @if (activeCount > 0)
+                            {
+                                <a class="small shop-filters__clear" href="@Model.BasePath">Clear all</a>
+                            }
+                        </div>
+
+                        @if (f.Categories.Count > 0)
+                        {
+                            <fieldset class="fgrp">
+                                <legend class="fgrp__title">Category</legend>
+                                @foreach (var option in f.Categories)
+                                {
+                                    <label class="fopt">
+                                        <span class="fopt__main">
+                                            <input type="checkbox" name="category" value="@option.Value" checked="@option.IsSelected" />
+                                            @option.Label
+                                        </span>
+                                        <span class="fopt__count"><span class="visually-hidden">(</span>@option.Count<span class="visually-hidden"> products)</span></span>
+                                    </label>
+                                }
+                            </fieldset>
+                        }
+
+                        @if (f.PriceMax > 0)
+                        {
+                            <fieldset class="fgrp">
+                                <legend class="fgrp__title">Price</legend>
+                                @if (hasPriceRange)
+                                {
+                                    <div class="price-range" data-price-range data-min="@f.PriceMin" data-max="@f.PriceMax" hidden>
+                                        <div class="price-range__track" aria-hidden="true"><span class="price-range__sel" data-range-sel></span></div>
+                                        <input type="range" class="price-range__input" min="@f.PriceMin" max="@f.PriceMax" step="100"
+                                               value="@((int)(q.Min ?? f.PriceMin))" aria-label="Lowest price" data-range-min />
+                                        <input type="range" class="price-range__input" min="@f.PriceMin" max="@f.PriceMax" step="100"
+                                               value="@((int)(q.Max ?? f.PriceMax))" aria-label="Highest price" data-range-max />
+                                    </div>
+                                    <p class="price-range__out small" aria-live="polite" data-range-out hidden></p>
+                                }
+                                <div class="price-inputs">
+                                    <label class="price-inputs__field">
+                                        <span class="visually-hidden">Lowest price in rupees</span>
+                                        <span class="price-inputs__unit" aria-hidden="true">Rs</span>
+                                        <input class="input" type="number" name="min" inputmode="numeric" min="0" step="100"
+                                               placeholder="@f.PriceMin" value="@(q.Min?.ToString("0"))" data-price-min />
+                                    </label>
+                                    <span aria-hidden="true">to</span>
+                                    <label class="price-inputs__field">
+                                        <span class="visually-hidden">Highest price in rupees</span>
+                                        <span class="price-inputs__unit" aria-hidden="true">Rs</span>
+                                        <input class="input" type="number" name="max" inputmode="numeric" min="0" step="100"
+                                               placeholder="@f.PriceMax" value="@(q.Max?.ToString("0"))" data-price-max />
+                                    </label>
+                                </div>
+                            </fieldset>
+                        }
+
+                        @if (f.Sizes.Count > 0)
+                        {
+                            <fieldset class="fgrp">
+                                <legend class="fgrp__title">Size</legend>
+                                <div class="fgrp__wrap">
+                                    @foreach (var option in f.Sizes)
+                                    {
+                                        <label class="opt-size" title="@option.Label: @option.Count @(option.Count == 1 ? "product" : "products")">
+                                            <input type="checkbox" class="opt-input" name="size" value="@option.Value" checked="@option.IsSelected" />
+                                            <span class="size">@option.Label<span class="visually-hidden">, @option.Count @(option.Count == 1 ? "product" : "products")</span></span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+
+                        @if (f.Colours.Count > 0)
+                        {
+                            <fieldset class="fgrp">
+                                <legend class="fgrp__title">Colour</legend>
+                                <div class="fgrp__wrap fgrp__wrap--swatches">
+                                    @foreach (var option in f.Colours)
+                                    {
+                                        <label class="opt-swatch" title="@option.Label: @option.Count @(option.Count == 1 ? "product" : "products")">
+                                            <input type="checkbox" class="opt-input" name="colour" value="@option.Value" checked="@option.IsSelected" />
+                                            <span class="swatch" style="background:@(option.Hex ?? "#CDBFAA")"></span>
+                                            <span class="visually-hidden">@option.Label, @option.Count @(option.Count == 1 ? "product" : "products")</span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+
+                        @if (f.Brands.Count > 0)
+                        {
+                            <fieldset class="fgrp">
+                                <legend class="fgrp__title">Brand</legend>
+                                @foreach (var option in f.Brands)
+                                {
+                                    <label class="fopt">
+                                        <span class="fopt__main">
+                                            <input type="checkbox" name="brand" value="@option.Value" checked="@option.IsSelected" />
+                                            @option.Label
+                                        </span>
+                                        <span class="fopt__count"><span class="visually-hidden">(</span>@option.Count<span class="visually-hidden"> products)</span></span>
+                                    </label>
+                                }
+                            </fieldset>
+                        }
+
+                        <fieldset class="fgrp">
+                            <legend class="fgrp__title">Availability</legend>
+                            <label class="fopt">
+                                <span class="fopt__main"><input type="checkbox" name="stock" value="in" checked="@q.Has(q.Stock, "in")" /> In stock</span>
+                                <span class="fopt__count"><span class="visually-hidden">(</span>@f.InStockCount<span class="visually-hidden"> products)</span></span>
+                            </label>
+                            <label class="fopt">
+                                <span class="fopt__main"><input type="checkbox" name="stock" value="out" checked="@q.Has(q.Stock, "out")" /> Sold out</span>
+                                <span class="fopt__count"><span class="visually-hidden">(</span>@f.OutOfStockCount<span class="visually-hidden"> products)</span></span>
+                            </label>
+                        </fieldset>
+
+                        <fieldset class="fgrp">
+                            <legend class="fgrp__title">Offers</legend>
+                            <label class="fopt">
+                                <span class="fopt__main"><input type="checkbox" name="sale" value="1" checked="@q.IsOnSale()" /> On sale</span>
+                            </label>
+                            <label class="fopt">
+                                <span class="fopt__main"><input type="checkbox" name="new" value="1" checked="@q.IsNew()" /> New arrivals</span>
+                            </label>
+                        </fieldset>
+                    </div>
+
+                    <div class="shop-filters__apply">
+                        <button type="submit" class="btn btn-primary btn-block" data-filters-apply>
+                            Apply filters
+                        </button>
+                    </div>
+                </form>
+            </aside>
+
+            <section class="shop-results" id="results" aria-labelledby="results-count">
+                <div class="shop-toolbar">
+                    <div class="shop-toolbar__start">
+                        <button type="button" class="btn btn-outline btn-sm shop-filter-btn" aria-controls="shop-filters" aria-expanded="false" data-filters-open>
+                            <partial name="_Icons" model='"filter"' /> Filter@(activeCount > 0 ? $" ({activeCount})" : "")
+                            @if (activeCount > 0)
+                            {
+                                <span class="visually-hidden">, @activeCount active</span>
+                            }
+                        </button>
+                        <p class="small muted shop-toolbar__count" id="results-count">
+                            @if (Model.TotalCount == 0)
+                            {
+                                <text>No products found</text>
+                            }
+                            else
+                            {
+                                <text>Showing @Model.FirstItem–@Model.LastItem of @Model.TotalCount @(Model.TotalCount == 1 ? "product" : "products")</text>
+                            }
+                        </p>
+                    </div>
+                    <div class="shop-toolbar__sort">
+                        <label class="lbl" for="shop-sort">Sort</label>
+                        <select id="shop-sort" class="input" name="sort" form="shop-filter-form" data-sort>
+                            @foreach (var option in Model.SortOptions)
+                            {
+                                <option value="@option.Value" selected="@option.IsSelected">@option.Label</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline btn-sm shop-no-js" form="shop-filter-form">Sort</button>
+                    </div>
+                </div>
+
+                @if (activeCount > 0)
+                {
+                    <div class="shop-chips" role="group" aria-label="Active filters">
+                        @foreach (var chip in Model.ActiveFilters)
+                        {
+                            <a class="chip shop-chip" href="@(chip.RemoveUrl)#results" aria-label="Remove filter: @chip.Label">
+                                @chip.Label <partial name="_Icons" model='"close"' />
+                            </a>
+                        }
+                        <a class="shop-chips__clear small" href="@(Model.BasePath)#results">Clear all</a>
+                    </div>
+                }
+
+                @if (Model.Products.Count > 0)
+                {
+                    <div class="product-grid product-grid--3">
+                        @for (var i = 0; i < Model.Products.Count; i++)
+                        {
+                            ViewData["CardEager"] = i < 3;
+                            <partial name="Catalog/_ProductCard" model="Model.Products[i]" view-data="ViewData" />
+                        }
+                    </div>
+                    <partial name="_Pager" model="Model.Pager" />
+                }
+                else
+                {
+                    <div class="panel panel--cream center shop-empty">
+                        @if (Model.Query.HasFilters())
+                        {
+                            <h2 class="h-m">No products match these filters</h2>
+                            <p class="muted">Try removing a filter or widening the price range.</p>
+                            <a class="btn btn-primary" href="@(Model.BasePath)#results">Clear filters</a>
+                        }
+                        else
+                        {
+                            <h2 class="h-m">Nothing here just yet</h2>
+                            <p class="muted">New pieces arrive often. In the meantime, have a look around the rest of the collection.</p>
+                            <a class="btn btn-primary" href="/shop">Browse the collection</a>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/shop.js" asp-append-version="true" defer></script>
+}

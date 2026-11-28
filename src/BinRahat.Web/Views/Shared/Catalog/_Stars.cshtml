@@ -1,0 +1,7 @@
+@model decimal
+@* Star rating 0–5 with partial fill. Usage: <partial name="Catalog/_Stars" model="4.6m" /> *@
+@{
+    var rating = Math.Clamp(Model, 0, 5);
+    var percent = (rating / 5m * 100m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}
+<span class="stars" role="img" aria-label="Rated @rating.ToString("0.#") out of 5" style="--fill:@(percent)%"><span aria-hidden="true">★★★★★</span></span>
