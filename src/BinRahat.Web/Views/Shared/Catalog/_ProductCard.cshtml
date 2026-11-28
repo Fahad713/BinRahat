@@ -1,0 +1,76 @@
+@model ProductCardViewModel
+@*
+    Shared product card: second photo on hover, wishlist heart, quick view and add to cart.
+    Usage: <partial name="Catalog/_ProductCard" model="card" />
+    Optional ViewData["CardEager"] = true for cards above the fold (loads the photo eagerly).
+*@
+@{
+    var eager = ViewData["CardEager"] is true;
+}
+<article class="card product-card" data-product-id="@Model.Id">
+    <div class="card__media">
+        <a href="@Model.Url" class="card__link" aria-label="@Model.Name" tabindex="-1">
+            <img class="card__img card__main" src="@Model.ImageUrl" alt="@Model.ImageAlt" width="800" height="1000"
+                 loading="@(eager ? "eager" : "lazy")" decoding="async" />
+            @if (Model.SecondImageUrl is not null)
+            {
+                <img class="card__img card__alt" src="@Model.SecondImageUrl" alt="" width="800" height="1000" loading="lazy" decoding="async" />
+            }
+        </a>
+
+        @if (Model.IsSoldOut)
+        {
+            <span class="badge">Sold out</span>
+        }
+        else if (Model.IsOnSale)
+        {
+            <span class="badge badge--sale">-@Model.DiscountPercent%</span>
+        }
+        else if (Model.IsNewArrival)
+        {
+            <span class="badge badge--new">New</span>
+        }
+
+        <button type="button" class="card__wish @(Model.IsWishlisted ? "is-on" : "")" data-wishlist="@Model.Id"
+                aria-pressed="@(Model.IsWishlisted ? "true" : "false")" aria-label="@(Model.IsWishlisted ? "Remove from wishlist" : "Add to wishlist")">
+            <partial name="_Icons" model='"heart"' />
+        </button>
+
+        <div class="card__actions">
+            @if (Model.IsSoldOut)
+            {
+                <a class="btn btn-dark" href="@Model.Url">View details</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-dark" data-quick-view="@Model.Slug" data-quick-view-action="cart">Add to cart</button>
+            }
+            <button type="button" class="btn btn-gold" data-quick-view="@Model.Slug">Quick view</button>
+        </div>
+    </div>
+
+    <div class="card__body">
+        <span class="card__meta">@Model.CategoryName</span>
+        <h3 class="card__title"><a class="card__name" href="@Model.Url">@Model.Name</a></h3>
+        <div class="price">
+            @if (Model.IsOnSale)
+            {
+                <s><span class="visually-hidden">Was </span>@Model.CompareAtPriceText</s>
+                <span class="now"><span class="visually-hidden">Now </span>@Model.PriceText</span>
+            }
+            else
+            {
+                <span>@Model.PriceText</span>
+            }
+        </div>
+        @if (Model.Swatches.Count > 1)
+        {
+            <div class="card__swatches" aria-label="@Model.Swatches.Count colours">
+                @foreach (var swatch in Model.Swatches.Take(5))
+                {
+                    <span class="card__swatch" style="background:@(swatch.Hex ?? "#CDBFAA")" title="@swatch.Name"></span>
+                }
+            </div>
+        }
+    </div>
+</article>
