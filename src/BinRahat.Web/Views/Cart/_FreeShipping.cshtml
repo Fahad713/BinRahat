@@ -1,0 +1,24 @@
+@using BinRahat.Web.Models.ViewModels.Cart
+@model CartViewModel
+@* The free delivery progress bar. Only rendered when the store offers free delivery above an amount. *@
+@{
+    var unlocked = Model.AmountToFreeShippingText is null;
+}
+<div class="cart-ship @(unlocked ? "is-done" : "")">
+    <p class="cart-ship__text">
+        @if (unlocked)
+        {
+            <partial name="_Icons" model='"check"' />
+            <span>You've unlocked free delivery</span>
+        }
+        else
+        {
+            <partial name="_Icons" model='"truck"' />
+            <span>Add <strong>@Model.AmountToFreeShippingText</strong> more for free delivery</span>
+        }
+    </p>
+    <div class="cart-ship__bar" role="progressbar" aria-label="Progress to free delivery"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.FreeShippingPercent">
+        <span class="cart-ship__fill" style="--p:@Model.FreeShippingPercent" data-ship-fill></span>
+    </div>
+</div>

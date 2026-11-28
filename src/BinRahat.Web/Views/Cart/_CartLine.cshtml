@@ -1,0 +1,65 @@
+@using BinRahat.Web.Models.ViewModels.Cart
+@model CartLineViewModel
+@*
+    One cart line, used by the drawer and the cart page. The parent sets ViewData["CartLinePrefix"]
+    so ids stay unique when both are on the page. Plain forms work without JavaScript: the minus and plus
+    buttons post the new quantity; cart.js sends them with fetch and also handles typing a number.
+*@
+@{
+    var key = (ViewData["CartLinePrefix"] as string ?? "c") + Model.ItemId;
+}
+<li class="cart-line @(Model.IsAvailable ? "" : "is-unavailable")" data-cart-line="@Model.ItemId">
+    <a class="cart-line__media" href="@Model.ProductUrl" tabindex="-1" aria-hidden="true">
+        <img src="@Model.ImageUrl" alt="" width="96" height="120" loading="lazy" decoding="async" />
+    </a>
+
+    <div class="cart-line__info">
+        <a class="cart-line__name" href="@Model.ProductUrl">@Model.ProductName</a>
+        @if (Model.VariantTitle is not null)
+        {
+            <p class="cart-line__variant">@Model.VariantTitle</p>
+        }
+        <div class="price cart-line__price">
+            @if (Model.CompareAtPriceText is not null)
+            {
+                <s><span class="visually-hidden">Was </span>@Model.CompareAtPriceText</s>
+                <span class="now"><span class="visually-hidden">Now </span>@Model.UnitPriceText</span>
+            }
+            else
+            {
+                <span>@Model.UnitPriceText</span>
+            }
+        </div>
+
+        @if (!Model.IsAvailable)
+        {
+            <p class="cart-line__status"><span class="tag tag--err">No longer available</span></p>
+        }
+
+        <div class="cart-line__controls">
+            @if (Model.IsAvailable)
+            {
+                <form class="qty cart-qty" method="post" action="/cart/update" data-cart-form data-cart-qty>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="itemId" value="@Model.ItemId" />
+                    @* Default button: pressing Enter in the number box keeps the quantity without JS (cart.js sends the typed value). *@
+                    <button type="submit" name="quantity" value="@Model.Quantity" class="visually-hidden" tabindex="-1" aria-hidden="true">Update</button>
+                    <button type="submit" name="quantity" value="@(Model.Quantity - 1)" data-step="-1" data-focus="@key-dec"
+                            aria-label="Decrease quantity of @Model.ProductName" @(Model.CanDecrease ? "" : "disabled")>−</button>
+                    <label for="@key-qty" class="visually-hidden">Quantity of @Model.ProductName</label>
+                    <input id="@key-qty" type="number" inputmode="numeric" min="1" max="@Model.MaxQuantity" value="@Model.Quantity"
+                           data-cart-qty-input data-current="@Model.Quantity" data-focus="@key-qty" />
+                    <button type="submit" name="quantity" value="@(Model.Quantity + 1)" data-step="1" data-focus="@key-inc"
+                            aria-label="Increase quantity of @Model.ProductName" @(Model.CanIncrease ? "" : "disabled")>+</button>
+                </form>
+            }
+            <form method="post" action="/cart/remove" data-cart-form data-cart-remove>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="itemId" value="@Model.ItemId" />
+                <button type="submit" class="cart-line__remove" data-focus="@key-remove">Remove<span class="visually-hidden"> @Model.ProductName</span></button>
+            </form>
+        </div>
+    </div>
+
+    <p class="cart-line__total"><span class="visually-hidden">Total for this item: </span>@Model.LineTotalText</p>
+</li>
