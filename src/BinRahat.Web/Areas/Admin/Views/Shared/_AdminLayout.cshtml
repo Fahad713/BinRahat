@@ -15,12 +15,13 @@
     <div class="adm">
         <aside class="adm-side" aria-label="Admin menu">
             <img src="~/images/brand/logo-full-light.png" alt="Bin Rahat" width="150" height="47" />
-            <a class="is-on" href="/admin">Dashboard</a>
+            @{ var adminSection = ViewContext.RouteData.Values["controller"] as string; }
+            <a class="@(adminSection == "Dashboard" ? "is-on" : null)" href="/admin" aria-current="@(adminSection == "Dashboard" ? "page" : null)">Dashboard</a>
             <span class="grp">Catalog</span>
             <a class="is-soon" href="#" aria-disabled="true">Products (phase 5)</a>
             <a class="is-soon" href="#" aria-disabled="true">Categories (phase 5)</a>
             <span class="grp">Sales</span>
-            <a class="is-soon" href="#" aria-disabled="true">Orders (phase 5)</a>
+            <a class="@(adminSection == "Orders" ? "is-on" : null)" href="/admin/orders" aria-current="@(adminSection == "Orders" ? "page" : null)">Orders</a>
             <a class="is-soon" href="#" aria-disabled="true">Customers (phase 5)</a>
             <span class="grp">Store</span>
             <a href="/">View store</a>

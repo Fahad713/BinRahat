@@ -1,0 +1,26 @@
+@using BinRahat.Web.Models.ViewModels.Orders
+@model CreateAccountFromOrderViewModel
+@* "Save your details for next time": one password field creates the account from the order. *@
+<section class="panel ord-card ord-account reveal reveal-delay-2" aria-labelledby="ord-account-title">
+    <p class="eyebrow">Optional</p>
+    <h2 class="h-s" id="ord-account-title">Save your details for next time</h2>
+    <p class="small muted ord-account__lead">
+        Pick a password and we'll make your account with <b class="ord-account__email">@Model.Email</b>.
+        Your name, phone and this order are saved, so checkout is quicker and you can follow your orders any time.
+    </p>
+
+    <form class="stack" method="post" action="@Model.ActionUrl" novalidate data-account-form>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly"></div>
+        <div class="field">
+            <label for="ord-account-password">@Html.DisplayNameFor(m => m.Password)</label>
+            <div class="ord-pass">
+                <input asp-for="Password" class="input" autocomplete="new-password" minlength="8" required id="ord-account-password" aria-describedby="ord-account-help" />
+                <button type="button" class="ord-pass__toggle" aria-controls="ord-account-password" aria-pressed="false" data-password-toggle>Show</button>
+            </div>
+            <span class="help" id="ord-account-help">At least 8 characters.</span>
+            <span asp-validation-for="Password" class="err"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create my account</button>
+    </form>
+</section>

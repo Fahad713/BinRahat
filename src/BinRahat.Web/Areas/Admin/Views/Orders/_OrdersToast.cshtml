@@ -1,0 +1,9 @@
+@* The admin layout has no toast, so the orders pages bring their own (site.js shows and hides it). *@
+@if (TempData["Toast"] is string toast)
+{
+    <div class="toast is-visible" role="status" data-toast>@toast</div>
+}
+else
+{
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+}
