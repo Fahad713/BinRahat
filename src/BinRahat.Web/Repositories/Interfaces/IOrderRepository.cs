@@ -22,6 +22,6 @@ public interface IOrderRepository : IGenericRepository<Order>
     /// <summary>Puts the stock of a cancelled order back.</summary>
     Task RestockAsync(int orderId, CancellationToken ct = default);
 
-    /// <summary>Admin list, newest first; <paramref name="search"/> matches order number, name or phone.</summary>
+    /// <summary>Admin list, newest first; <paramref name="search"/> matches order number, name, phone or email.</summary>
     Task<(IReadOnlyList<Order> Items, int TotalCount)> GetPageAsync(int page, int pageSize, OrderStatus? status, string? search, CancellationToken ct = default);
 }

@@ -75,7 +75,7 @@ public class OrderRepository(ApplicationDbContext context) : GenericRepository<O
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(o => o.OrderNumber.Contains(term) || o.CustomerName.Contains(term) || o.Phone.Contains(term));
+            query = query.Where(o => o.OrderNumber.Contains(term) || o.CustomerName.Contains(term) || o.Phone.Contains(term) || (o.Email != null && o.Email.Contains(term)));
         }
 
         var total = await query.CountAsync(ct);

@@ -82,3 +82,6 @@ a.pager__link:hover { border-color: var(--ink); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .ao-table .tbl tr, .ao-col .adm-card { animation: none; }
 }
+
+/* Keep status and payment tags on one line in the orders table. */
+.tbl .tag { white-space: nowrap; }
