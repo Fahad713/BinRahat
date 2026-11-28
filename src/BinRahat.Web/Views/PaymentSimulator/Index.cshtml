@@ -1,0 +1,59 @@
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model PaymentSimulatorPageViewModel
+@{
+    // Imitates an outside payment page, so it has its own plain look and none of the store's layout.
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sandbox payment simulator</title>
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+</head>
+<body class="sim-body">
+    <div class="sim-banner" role="note">Sandbox simulator, no real money. For trying the checkout on a development machine only.</div>
+
+    <main class="sim">
+        <p class="sim__provider">Wallet payment · simulating @Model.MethodName</p>
+        <h1 class="sim__title">Confirm payment</h1>
+
+        <dl class="sim__facts">
+            <div><dt>Amount</dt><dd class="sim__amount">@Model.AmountText</dd></div>
+            @if (Model.OrderNumber is not null)
+            {
+                <div><dt>Order number</dt><dd>@Model.OrderNumber</dd></div>
+            }
+            <div><dt>Reference</dt><dd class="sim__mono">@Model.Reference</dd></div>
+            <div>
+                <dt>Store signature</dt>
+                <dd><span class="sim__chip @(Model.SignatureValid ? "sim__chip--ok" : "sim__chip--bad")">@(Model.SignatureValid ? "Checked, valid" : "Not valid")</span></dd>
+            </div>
+            <div>
+                <dt>Return address</dt>
+                <dd><span class="sim__chip @(Model.ReturnUrlAllowed ? "sim__chip--ok" : "sim__chip--bad")">@(Model.ReturnUrlAllowed ? "This site" : "Not this site, refused")</span></dd>
+            </div>
+        </dl>
+
+        @if (Model.CanAnswer)
+        {
+            <form class="sim__actions" method="post" action="@Model.AnswerUrl" asp-antiforgery="false">
+                @foreach (var field in Model.Fields)
+                {
+                    <input type="hidden" name="@field.Key" value="@field.Value" />
+                }
+                <button type="submit" name="approve" value="true" class="sim__btn sim__btn--pay">Pay @Model.AmountText</button>
+                <button type="submit" name="approve" value="false" class="sim__btn sim__btn--decline">Decline</button>
+            </form>
+        }
+        else
+        {
+            <p class="sim__refused">This request can't be answered: the store's signature or return address did not check out. Check the payment settings (merchant details and SiteBaseUrl).</p>
+        }
+
+        <p class="sim__foot">Pay sends a signed success answer back to the store, Decline sends a signed failure, just like the real provider would.</p>
+    </main>
+</body>
+</html>

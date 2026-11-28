@@ -1,0 +1,259 @@
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model CheckoutPageViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    ViewData["NoIndex"] = true;
+    var s = Model.Summary;
+    var steps = new[] { "Details", "Delivery", "Payment" };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<div class="wrap co-page">
+    <header class="co-head">
+        <nav class="crumbs co-crumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/cart">Cart</a></li>
+                <li><span aria-current="page">Checkout</span></li>
+            </ol>
+        </nav>
+        <h1 class="h-l">Checkout</h1>
+        <p class="muted small co-head__secure">Secure checkout. Cash on delivery available across Pakistan.</p>
+    </header>
+
+    <ol class="co-steps" data-co-steps hidden>
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            <li class="co-steps__item@(i == 0 ? " is-current" : "")" data-co-step-tab="@(i + 1)">
+                <button type="button" class="co-steps__btn" data-co-goto="@(i + 1)" aria-current="@(i == 0 ? "step" : null)" disabled="@(i != 0)">
+                    <span class="co-steps__num" aria-hidden="true">@(i + 1)</span>
+                    <span class="co-steps__label">@steps[i]</span>
+                </button>
+            </li>
+        }
+    </ol>
+
+    <div class="co-layout">
+        <form class="co-form" method="post" action="/checkout" asp-antiforgery="true" novalidate data-co-form>
+            <div asp-validation-summary="ModelOnly" class="co-errors" role="alert"></div>
+
+            @if (s.HasUnavailableLines || s.Warnings.Count > 0 || s.DiscountMessage is not null)
+            {
+                <div class="co-alert" role="status">
+                    @if (s.HasUnavailableLines)
+                    {
+                        <p><strong>Something in your cart is no longer available.</strong> Please update your cart before you place the order.</p>
+                    }
+                    @foreach (var warning in s.Warnings)
+                    {
+                        <p>@warning</p>
+                    }
+                    @if (s.DiscountMessage is not null)
+                    {
+                        <p>@s.DiscountMessage</p>
+                    }
+                    <a class="link" href="/cart">Review your cart</a>
+                </div>
+            }
+
+            @* ---------- Step 1: contact and address ---------- *@
+            <fieldset class="co-step" data-co-step="1" aria-labelledby="co-step1-title">
+                <legend class="visually-hidden">Contact and address</legend>
+                <div class="co-step__head">
+                    <p class="eyebrow">Step 1 of 3</p>
+                    <h2 class="h-m" id="co-step1-title">Contact and address</h2>
+                </div>
+
+                <div class="co-grid">
+                    <div class="field co-grid__full">
+                        <label asp-for="Form.FullName"></label>
+                        <input asp-for="Form.FullName" class="input" autocomplete="name" />
+                        <span asp-validation-for="Form.FullName" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Phone"></label>
+                        <input asp-for="Form.Phone" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="0300 1234567" />
+                        <span class="help">For delivery updates. Cash on delivery orders get a confirmation code by text.</span>
+                        <span asp-validation-for="Form.Phone" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Email"></label>
+                        <input asp-for="Form.Email" class="input" type="email" autocomplete="email" />
+                        <span class="help">We'll email your receipt here.</span>
+                        <span asp-validation-for="Form.Email" class="err"></span>
+                    </div>
+                    <div class="field co-grid__full">
+                        <label asp-for="Form.AddressLine1"></label>
+                        <input asp-for="Form.AddressLine1" class="input" autocomplete="address-line1" placeholder="House number and street" />
+                        <span asp-validation-for="Form.AddressLine1" class="err"></span>
+                    </div>
+                    <div class="field co-grid__full">
+                        <label asp-for="Form.AddressLine2"></label>
+                        <input asp-for="Form.AddressLine2" class="input" autocomplete="address-line2" />
+                        <span asp-validation-for="Form.AddressLine2" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.City"></label>
+                        <input asp-for="Form.City" class="input" autocomplete="address-level2" />
+                        <span asp-validation-for="Form.City" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Province"></label>
+                        <select asp-for="Form.Province" class="input" autocomplete="address-level1"
+                                asp-items="@(new SelectList(CheckoutFormViewModel.Provinces))">
+                            <option value="">Choose your province</option>
+                        </select>
+                        <span asp-validation-for="Form.Province" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.PostalCode"></label>
+                        <input asp-for="Form.PostalCode" class="input" inputmode="numeric" autocomplete="postal-code" maxlength="5" />
+                        <span asp-validation-for="Form.PostalCode" class="err"></span>
+                    </div>
+                    <div class="field co-grid__full">
+                        <label asp-for="Form.CustomerNote"></label>
+                        <textarea asp-for="Form.CustomerNote" class="input co-note" rows="3" placeholder="Anything we should know about the delivery?"></textarea>
+                        <span asp-validation-for="Form.CustomerNote" class="err"></span>
+                    </div>
+                </div>
+
+                <div class="co-nav" data-co-nav hidden>
+                    <span></span>
+                    <button type="button" class="btn btn-primary" data-co-next>Continue to delivery</button>
+                </div>
+            </fieldset>
+
+            @* ---------- Step 2: delivery ---------- *@
+            <fieldset class="co-step" data-co-step="2" aria-labelledby="co-step2-title">
+                <legend class="visually-hidden">Delivery</legend>
+                <div class="co-step__head">
+                    <p class="eyebrow">Step 2 of 3</p>
+                    <h2 class="h-m" id="co-step2-title">Delivery</h2>
+                </div>
+
+                <div class="co-option is-on">
+                    <span class="co-option__mark" aria-hidden="true"></span>
+                    <span class="co-option__body">
+                        <span class="co-option__name">Standard delivery</span>
+                        <span class="co-option__line">Delivered to your door anywhere in Pakistan.</span>
+                    </span>
+                    <span class="co-option__price">@s.DeliveryText</span>
+                </div>
+                @if (s.FreeDeliveryHint is not null)
+                {
+                    <p class="co-hint">@s.FreeDeliveryHint <a class="link" href="/shop">Keep shopping</a></p>
+                }
+
+                <div class="co-review" data-co-review hidden>
+                    <p class="lbl">Delivering to</p>
+                    <p class="co-review__text" data-co-review-text></p>
+                    <button type="button" class="link co-review__edit" data-co-goto="1">Change</button>
+                </div>
+
+                <div class="co-nav" data-co-nav hidden>
+                    <button type="button" class="btn btn-outline" data-co-back>Back</button>
+                    <button type="button" class="btn btn-primary" data-co-next>Continue to payment</button>
+                </div>
+            </fieldset>
+
+            @* ---------- Step 3: payment ---------- *@
+            <fieldset class="co-step" data-co-step="3" aria-labelledby="co-step3-title">
+                <legend class="visually-hidden">Payment</legend>
+                <div class="co-step__head">
+                    <p class="eyebrow">Step 3 of 3</p>
+                    <h2 class="h-m" id="co-step3-title">Payment</h2>
+                </div>
+
+                <div class="co-pay" role="radiogroup" aria-labelledby="co-step3-title">
+                    @foreach (var method in Model.PaymentMethods)
+                    {
+                        var id = "pay-" + method.Method.ToString().ToLowerInvariant();
+                        <label class="co-option co-option--pick" for="@id">
+                            <input type="radio" asp-for="Form.PaymentMethod" value="@method.Method" id="@id" class="co-option__input" />
+                            <span class="co-option__mark" aria-hidden="true"></span>
+                            <span class="co-option__body">
+                                <span class="co-option__name">
+                                    @method.Name
+                                    @if (method.IsSandbox)
+                                    {
+                                        <span class="tag tag--warn co-option__tag">Sandbox</span>
+                                    }
+                                </span>
+                                <span class="co-option__line">@method.Description</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="Form.PaymentMethod" class="err"></span>
+
+                <div class="co-place">
+                    <div class="co-place__total">
+                        <span class="lbl">Total to pay</span>
+                        <span class="co-place__amount">@s.GrandTotalText</span>
+                    </div>
+                    <div class="co-nav co-nav--last">
+                        <button type="button" class="btn btn-outline" data-co-back data-co-nav hidden>Back</button>
+                        <button type="submit" class="btn btn-primary co-place__btn" data-co-submit disabled="@(!s.CanCheckout)">Place order</button>
+                    </div>
+                </div>
+            </fieldset>
+        </form>
+
+        @* ---------- Order summary ---------- *@
+        <aside class="co-aside" aria-label="Order summary">
+            <details class="co-summary" open data-co-summary>
+                <summary class="co-summary__toggle">
+                    <span class="co-summary__title">Order summary <span class="muted">(@s.ItemCount @(s.ItemCount == 1 ? "item" : "items"))</span></span>
+                    <span class="co-summary__total">@s.GrandTotalText</span>
+                </summary>
+                <div class="co-summary__body">
+                    <ul class="co-lines">
+                        @foreach (var line in s.Lines)
+                        {
+                            <li class="co-line@(line.IsAvailable ? "" : " is-unavailable")">
+                                <a class="co-line__media" href="@line.Url">
+                                    <img src="@line.ImageUrl" alt="@line.ProductName" width="64" height="80" loading="lazy" decoding="async" />
+                                    <span class="co-line__qty" aria-label="Quantity @line.Quantity">@line.Quantity</span>
+                                </a>
+                                <div class="co-line__info">
+                                    <a class="co-line__name" href="@line.Url">@line.ProductName</a>
+                                    @if (line.VariantTitle is not null)
+                                    {
+                                        <span class="co-line__variant">@line.VariantTitle</span>
+                                    }
+                                    @if (!line.IsAvailable)
+                                    {
+                                        <span class="tag tag--err">No longer available</span>
+                                    }
+                                    else if (line.Quantity > 1)
+                                    {
+                                        <span class="co-line__variant">@line.Quantity x @line.UnitPriceText</span>
+                                    }
+                                </div>
+                                <span class="price co-line__price">@line.LineTotalText</span>
+                            </li>
+                        }
+                    </ul>
+
+                    <hr class="divider" />
+                    <dl class="co-totals">
+                        <div><dt>Subtotal</dt><dd>@s.SubtotalText</dd></div>
+                        @if (s.HasDiscount)
+                        {
+                            <div class="co-totals__discount"><dt>Discount <span class="tag tag--ok">@s.DiscountCode</span></dt><dd>@s.DiscountText</dd></div>
+                        }
+                        <div><dt>Delivery</dt><dd>@s.DeliveryText</dd></div>
+                        <div class="co-totals__grand"><dt>Total</dt><dd>@s.GrandTotalText</dd></div>
+                    </dl>
+                    <a class="link co-summary__edit" href="/cart">Edit cart</a>
+                </div>
+            </details>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/checkout.js" asp-append-version="true" defer></script>
+}

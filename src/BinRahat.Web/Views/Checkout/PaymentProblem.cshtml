@@ -1,0 +1,43 @@
+@using BinRahat.Web.Mapping
+@using BinRahat.Web.Models.Enums
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model PaymentProblemViewModel
+@{
+    ViewData["Title"] = "Payment not started";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<section class="auth">
+    <div class="auth__box co-problem reveal">
+        <div class="sec-head">
+            @if (Model.OrderNumber is not null)
+            {
+                <p class="eyebrow">Order @Model.OrderNumber</p>
+            }
+            <h1 class="h-l">We couldn't start the payment</h1>
+            <hr class="rule" />
+            <p class="muted small" style="margin:0">@Model.Message</p>
+        </div>
+
+        <div class="co-problem__actions">
+            @if (Model.CanRetry && Model.OrderNumber is not null)
+            {
+                <a class="btn btn-primary btn-block" href="@CheckoutViewProfile.PayUrl(Model.OrderNumber)">Try again</a>
+            }
+            @if (Model.CanPayCash && Model.OrderNumber is not null)
+            {
+                <form method="post" action="@CheckoutViewProfile.ChangeMethodUrl(Model.OrderNumber)" asp-antiforgery="true">
+                    <input type="hidden" name="method" value="@PaymentMethod.CashOnDelivery" />
+                    <button type="submit" class="btn btn-outline btn-block">Pay cash on delivery instead</button>
+                </form>
+            }
+            @if (Model.OrderNumber is not null)
+            {
+                <a class="link co-problem__link" href="@CheckoutViewProfile.ConfirmationUrl(Model.OrderNumber)">View your order</a>
+            }
+        </div>
+    </div>
+</section>

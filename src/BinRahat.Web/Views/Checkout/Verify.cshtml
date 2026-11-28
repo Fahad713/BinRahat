@@ -1,0 +1,73 @@
+@using BinRahat.Web.Mapping
+@using BinRahat.Web.Models.ViewModels.Checkout
+@model CodVerifyViewModel
+@{
+    ViewData["Title"] = "Confirm your order";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<section class="auth otp">
+    <div class="auth__box otp__box reveal">
+        <div class="sec-head">
+            <p class="eyebrow">Order @Model.OrderNumber</p>
+            <h1 class="h-l">Confirm your order</h1>
+            <hr class="rule" />
+            @if (Model.MaskedPhone is not null)
+            {
+                <p class="muted small otp__lead">We sent a @CodVerifyViewModel.CodeLength-digit code to <strong class="otp__phone">@Model.MaskedPhone</strong>. Enter it below to confirm your cash on delivery order@(Model.GrandTotalText is null ? "" : " of " + Model.GrandTotalText).</p>
+            }
+            else
+            {
+                <p class="muted small otp__lead">Enter the @CodVerifyViewModel.CodeLength-digit code we sent to your mobile to confirm your cash on delivery order.</p>
+            }
+        </div>
+
+        @if (Model.DevelopmentCode is not null)
+        {
+            <div class="otp__dev" role="note">
+                <span class="tag tag--info">Development only</span>
+                <p>No text message was sent (SMS is set to log only). Your code is <strong data-otp-dev-code>@Model.DevelopmentCode</strong>.</p>
+            </div>
+        }
+
+        @if (Model.Notice is not null)
+        {
+            <p class="otp__notice" role="status">@Model.Notice</p>
+        }
+        @if (Model.Error is not null)
+        {
+            <div class="validation-summary-errors" role="alert"><ul><li>@Model.Error</li></ul></div>
+        }
+
+        <form class="auth__form" method="post" action="@CheckoutViewProfile.VerifyUrl(Model.OrderNumber)" asp-antiforgery="true" novalidate data-otp-form>
+            <input type="hidden" asp-for="MaskedPhone" />
+            @if (Model.DevelopmentCode is not null)
+            {
+                <input type="hidden" asp-for="DevelopmentCode" />
+            }
+            <div class="field">
+                <label asp-for="Code">Text-message code</label>
+                <input asp-for="Code" class="input otp__input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"
+                       maxlength="@CodVerifyViewModel.CodeLength" placeholder="000000" autofocus data-otp-input />
+                <span asp-validation-for="Code" class="err"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Confirm order</button>
+        </form>
+
+        <form class="otp__resend" method="post" action="@CheckoutViewProfile.ResendUrl(Model.OrderNumber)" asp-antiforgery="true">
+            <span class="small muted">Didn't get it?</span>
+            <button type="submit" class="link otp__resend-btn" data-otp-resend data-resend-after="@Model.ResendAfterSeconds">Send a new code</button>
+            <span class="small muted otp__countdown" data-otp-countdown></span>
+        </form>
+
+        <p class="auth__alt small">Need to change something? <a href="@CheckoutViewProfile.ConfirmationUrl(Model.OrderNumber)">View your order</a></p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/checkout.js" asp-append-version="true" defer></script>
+}

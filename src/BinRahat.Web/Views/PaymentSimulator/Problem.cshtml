@@ -1,0 +1,22 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sandbox payment simulator</title>
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+</head>
+<body class="sim-body">
+    <div class="sim-banner" role="note">Sandbox simulator, no real money. For trying the checkout on a development machine only.</div>
+
+    <main class="sim">
+        <h1 class="sim__title">This request can't be processed</h1>
+        <p class="sim__refused">The payment details were missing, changed, or signed with the wrong key, or the return address is not this site.</p>
+        <p class="sim__foot"><a href="/checkout">Back to checkout</a></p>
+    </main>
+</body>
+</html>
