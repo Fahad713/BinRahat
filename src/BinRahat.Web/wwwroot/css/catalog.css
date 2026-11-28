@@ -57,7 +57,7 @@
 .purchase__values .size { transition: background var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease); }
 .purchase__values .size:hover:not(.is-on) { border-color: var(--ink); }
 .purchase__row { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
-.purchase__add { flex: 1 1 180px; }
+.purchase__add { flex: 1 1 120px; min-width: 0; }
 .purchase__wish { width: 52px; padding: 0; flex: none; }
 .qty input { width: 44px; border: 0; text-align: center; font: inherit; font-size: 15px; background: transparent; color: var(--ink); -moz-appearance: textfield; }
 .qty input::-webkit-outer-spin-button, .qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

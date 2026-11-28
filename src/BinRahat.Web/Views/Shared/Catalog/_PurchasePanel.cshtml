@@ -14,7 +14,7 @@
     <div class="price purchase__price" aria-live="polite">
         <s data-was @(Model.CompareAtPriceText is null ? "hidden" : "")><span class="visually-hidden">Was </span><span data-was-text>@Model.CompareAtPriceText</span></s>
         <span class="@(Model.CompareAtPriceText is null ? "" : "now")" data-price>@Model.PriceText</span>
-        <span class="tag tag--warn" data-off @(Model.DiscountPercent > 0 ? "" : "hidden")>Save <span data-off-text>@Model.DiscountPercent</span>%</span>
+        <span class="tag tag--warn" data-off @(Model.DiscountPercent > 0 ? "" : "hidden")>Save&nbsp;<span data-off-text>@Model.DiscountPercent</span>%</span>
     </div>
 
     <form class="purchase__form" method="post" action="/cart/add" data-add-to-cart>
