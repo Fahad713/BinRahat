@@ -117,9 +117,7 @@ public class OrderViewProfile : Profile
         CreateMap<OrderHistoryDto, AdminOrderHistoryViewModel>()
             .ForMember(d => d.StatusText, o => o.MapFrom(s => OrderDisplay.Status(s.Status)))
             .ForMember(d => d.StatusTone, o => o.MapFrom(s => OrderDisplay.StatusTone(s.Status)))
-            .ForMember(d => d.DateText, o => o.MapFrom(s => DateText(s.CreatedAt)))
-            // OrderHistoryDto does not carry CustomerNotified yet (the entity does).
-            .ForMember(d => d.CustomerNotified, o => o.Ignore());
+            .ForMember(d => d.DateText, o => o.MapFrom(s => DateText(s.CreatedAt)));
 
         CreateMap<OrderDetailDto, UpdateOrderStatusViewModel>()
             .ForMember(d => d.OrderId, o => o.MapFrom(s => s.Id))

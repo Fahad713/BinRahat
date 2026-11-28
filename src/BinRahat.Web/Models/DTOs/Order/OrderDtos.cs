@@ -128,6 +128,7 @@ public class OrderHistoryDto
     public OrderStatus Status { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
+    public bool CustomerNotified { get; set; }
 }
 
 /// <summary>One row of the admin orders list.</summary>
