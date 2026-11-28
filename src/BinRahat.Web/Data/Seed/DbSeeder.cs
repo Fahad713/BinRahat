@@ -31,6 +31,10 @@ public static class DbSeeder
             logger);
         await SeedSettingsAsync(context);
         await SeedCategoriesAsync(context);
+
+        // Sample products for trying the store (Development only, see appsettings.Development.json).
+        if (provider.GetRequiredService<IConfiguration>().GetValue<bool>("Seed:SampleCatalog"))
+            await SampleCatalogSeeder.SeedAsync(context, logger);
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)

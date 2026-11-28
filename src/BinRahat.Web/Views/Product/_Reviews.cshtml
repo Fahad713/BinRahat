@@ -1,0 +1,118 @@
+@using BinRahat.Web.Models.ViewModels.Product
+@model ProductPageViewModel
+@{
+    var reviews = Model.Reviews;
+}
+<section class="pdp-section pdp-reviews" id="reviews" aria-labelledby="reviews-title" tabindex="-1">
+    <div class="sec-head">
+        <p class="eyebrow">Reviews</p>
+        <h2 class="h-l" id="reviews-title">What customers say</h2>
+        <hr class="rule" />
+    </div>
+
+    <div class="rv">
+        <div class="panel panel--cream rv__summary">
+            @if (reviews.TotalCount > 0)
+            {
+                <div class="rv__avg">
+                    <span class="rv__score">@reviews.AverageText</span>
+                    <div>
+                        <partial name="Catalog/_Stars" model="reviews.AverageRating" />
+                        <p class="small muted">Based on @reviews.TotalCount review@(reviews.TotalCount == 1 ? "" : "s")</p>
+                    </div>
+                </div>
+                <ul class="rv__bars" aria-label="Rating breakdown">
+                    @foreach (var bar in reviews.Bars)
+                    {
+                        <li class="rv__bar">
+                            <span class="rv__bar-label">@bar.Stars<span class="visually-hidden"> star@(bar.Stars == 1 ? "" : "s"):</span></span>
+                            <span class="rv__track" aria-hidden="true"><i style="width:@(bar.Percent)%"></i></span>
+                            <span class="rv__bar-count">@bar.Count<span class="visually-hidden"> review@(bar.Count == 1 ? "" : "s")</span></span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="rv__empty-title">No reviews yet</p>
+                <p class="small muted">Own this piece? Tell other customers what you think.</p>
+            }
+
+            <details class="rv__write" id="write-review" @(Model.ReviewFormOpen ? "open" : "")>
+                <summary class="btn btn-outline btn-block">Write a review</summary>
+                <form class="rv__form" method="post" action="@(Model.Url)/reviews#reviews" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                    <fieldset class="rate">
+                        <legend class="lbl">Your rating</legend>
+                        <div class="rate__stars">
+                            @for (var star = 5; star >= 1; star--)
+                            {
+                                <input type="radio" id="rate-@star" name="ReviewForm.Rating" value="@star" class="visually-hidden" @(Model.ReviewForm.Rating == star ? "checked" : "") />
+                                <label for="rate-@star" title="@star star@(star == 1 ? "" : "s")"><span aria-hidden="true">★</span><span class="visually-hidden">@star star@(star == 1 ? "" : "s")</span></label>
+                            }
+                        </div>
+                        <span asp-validation-for="ReviewForm.Rating" class="field-validation-error"></span>
+                    </fieldset>
+
+                    <div class="field">
+                        <label asp-for="ReviewForm.Name"></label>
+                        <input asp-for="ReviewForm.Name" class="input" autocomplete="name" required maxlength="100" />
+                        <span asp-validation-for="ReviewForm.Name" class="field-validation-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="ReviewForm.Email"></label>
+                        <input asp-for="ReviewForm.Email" class="input" type="email" autocomplete="email" maxlength="256" />
+                        <span asp-validation-for="ReviewForm.Email" class="field-validation-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="ReviewForm.Title"></label>
+                        <input asp-for="ReviewForm.Title" class="input" maxlength="150" placeholder="Sum it up in a few words" />
+                        <span asp-validation-for="ReviewForm.Title" class="field-validation-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="ReviewForm.Body"></label>
+                        <textarea asp-for="ReviewForm.Body" class="input" rows="5" required minlength="10" maxlength="4000" placeholder="Fit, quality, delivery..."></textarea>
+                        <span asp-validation-for="ReviewForm.Body" class="field-validation-error"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Send review</button>
+                </form>
+            </details>
+            <p class="tiny muted rv__note">Reviews appear after the store approves them.</p>
+        </div>
+
+        <div class="rv__list">
+            @if (reviews.Items.Count == 0)
+            {
+                <div class="rv__empty">
+                    <span class="rv__empty-mark" aria-hidden="true">★</span>
+                    <p>Be the first to review this piece.</p>
+                </div>
+            }
+            @foreach (var review in reviews.Items)
+            {
+                <article class="rv__item">
+                    <div class="between rv__item-head">
+                        <div class="row rv__item-title">
+                            <partial name="Catalog/_Stars" model="(decimal)review.Rating" />
+                            @if (!string.IsNullOrWhiteSpace(review.Title))
+                            {
+                                <h3 class="rv__title">@review.Title</h3>
+                            }
+                        </div>
+                        <time class="small muted" datetime="@review.DateIso">@review.DateText</time>
+                    </div>
+                    <p class="rv__body">@review.Body</p>
+                    <p class="small muted rv__by">
+                        @review.ReviewerName
+                        @if (review.IsVerifiedPurchase)
+                        {
+                            <span class="rv__verified"><partial name="_Icons" model='"check"' /> Verified buyer</span>
+                        }
+                    </p>
+                </article>
+            }
+        </div>
+    </div>
+</section>

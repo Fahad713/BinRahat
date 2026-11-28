@@ -1,0 +1,18 @@
+@model List<ProductImageViewModel>
+@* Full-screen photo viewer opened from the main product photo (product.js). Escape closes it (native <dialog>). *@
+<dialog class="lightbox" aria-label="Product photos" data-lightbox>
+    <img class="lightbox__img" src="@Model[0].Url" alt="@Model[0].Alt" width="1200" height="1500" loading="lazy" data-lightbox-img />
+    <button type="button" class="lightbox__btn lightbox__close" aria-label="Close" data-lightbox-close><partial name="_Icons" model='"close"' /></button>
+    @if (Model.Count > 1)
+    {
+        <button type="button" class="lightbox__btn lightbox__prev" aria-label="Previous photo" data-lightbox-prev><partial name="_Icons" model='"prev"' /></button>
+        <button type="button" class="lightbox__btn lightbox__next" aria-label="Next photo" data-lightbox-next><partial name="_Icons" model='"next"' /></button>
+        <p class="lightbox__count" aria-live="polite"><span data-lightbox-index>1</span> / @Model.Count</p>
+    }
+    <ul hidden data-lightbox-list>
+        @foreach (var image in Model)
+        {
+            <li data-url="@image.Url" data-alt="@image.Alt"></li>
+        }
+    </ul>
+</dialog>

@@ -7,6 +7,7 @@ using BinRahat.Web.Repositories.Interfaces;
 using BinRahat.Web.Services.Account;
 using BinRahat.Web.Services.Catalog;
 using BinRahat.Web.Services.Common;
+using BinRahat.Web.Services.Content;
 using BinRahat.Web.Services.Customers;
 using BinRahat.Web.Services.Interfaces;
 using BinRahat.Web.Services.Layout;
@@ -102,6 +103,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILayoutService, LayoutService>();
         services.AddScoped<INewsletterService, NewsletterService>();
         services.AddScoped<IAccountService, AccountService>();
+
+        // Storefront (phase 3)
+        services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<IWishlistService, WishlistService>();
+        services.AddScoped<IHomeContentService, HomeContentService>();
 
         // Email + SMS
         services.AddScoped<IEmailService, SmtpEmailService>();
