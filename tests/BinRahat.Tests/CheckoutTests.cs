@@ -93,6 +93,7 @@ public class CheckoutTests
         public readonly MemoryOrderAccess Access = new();
         public readonly RecordingNotifications Messages = new();
         public readonly FakeAccounts Accounts = new();
+        public readonly MovableClock Clock = new();
         public readonly PaymentSettings Payments = new() { SiteBaseUrl = "http://localhost:5050", UseSimulator = true };
         public readonly CartService Cart;
         public readonly OrderService Orders;
@@ -126,7 +127,7 @@ public class CheckoutTests
             var notifier = new OrderNotificationService(Messages, new FixedStoreSettings(fee, freeAbove), payOptions, NullLogger<OrderNotificationService>.Instance);
 
             Orders = new OrderService(new OrderRepository(Db), new OrderStatusHistoryRepository(Db), Cart, paymentService, otp, notifier,
-                Access, Accounts, User, payOptions, mapper, TimeProvider.System, NullLogger<OrderService>.Instance);
+                Access, Accounts, User, payOptions, checkout, mapper, Clock, NullLogger<OrderService>.Instance);
             Simulator = new PaymentSimulatorService(payOptions, new EphemeralDataProtectionProvider());
 
             SeedProduct(price: 2000, stock: 5);
@@ -415,5 +416,63 @@ public class CheckoutTests
         Assert.Equal("ayesha@example.com", bed.Accounts.Registered!.Email);
         Assert.Equal("Ayesha Khan", bed.Accounts.Registered.FullName);
         Assert.Equal("new-user", (await bed.Db.Orders.AsNoTracking().SingleAsync()).UserId);
+    }
+
+    // ---------- Unconfirmed orders expire ----------
+
+    private sealed class MovableClock : TimeProvider
+    {
+        public TimeSpan Offset;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Offset;
+    }
+
+    [Fact]
+    public async Task Unconfirmed_orders_are_cancelled_after_24_hours_and_their_stock_returns()
+    {
+        var bed = new Bed();
+        await bed.Cart.AddAsync(bed.VariantId, 2);
+        var codNoCode = (await bed.Orders.PlaceOrderAsync(Bed.Checkout(PaymentMethod.CashOnDelivery))).Data!;
+        await bed.Cart.AddAsync(bed.VariantId, 1);
+        var unpaid = (await bed.Orders.PlaceOrderAsync(Bed.Checkout(PaymentMethod.JazzCash))).Data!;
+        await bed.Cart.AddAsync(bed.VariantId, 1);
+        var confirmedCod = (await bed.Orders.PlaceOrderAsync(Bed.Checkout(PaymentMethod.CashOnDelivery))).Data!;
+        var code = (await bed.Orders.SendCodOtpAsync(confirmedCod.OrderNumber)).DevelopmentCode!;
+        Assert.True((await bed.Orders.VerifyCodOtpAsync(confirmedCod.OrderNumber, code)).Succeeded);
+        Assert.Equal(1, (await bed.Db.ProductVariants.AsNoTracking().SingleAsync()).StockQuantity);
+
+        // Not yet 24 hours: nothing happens.
+        bed.Clock.Offset = TimeSpan.FromHours(23);
+        Assert.Equal(0, await bed.Orders.CancelExpiredUnconfirmedAsync());
+
+        bed.Clock.Offset = TimeSpan.FromHours(25);
+        Assert.Equal(2, await bed.Orders.CancelExpiredUnconfirmedAsync());
+
+        Assert.Equal(OrderStatus.Cancelled, (await bed.Orders.GetForCustomerAsync(codNoCode.OrderNumber))!.Status);
+        Assert.Equal(OrderStatus.Cancelled, (await bed.Orders.GetForCustomerAsync(unpaid.OrderNumber))!.Status);
+        Assert.Equal(OrderStatus.Pending, (await bed.Orders.GetForCustomerAsync(confirmedCod.OrderNumber))!.Status);
+        Assert.Equal(4, (await bed.Db.ProductVariants.AsNoTracking().SingleAsync()).StockQuantity); // 2 + 1 back
+        Assert.Equal(0, await bed.Orders.CancelExpiredUnconfirmedAsync()); // only once
+    }
+
+    [Fact]
+    public async Task A_payment_arriving_after_the_order_expired_is_recorded_but_does_not_revive_it()
+    {
+        var bed = new Bed();
+        await bed.Cart.AddAsync(bed.VariantId, 1);
+        var placed = (await bed.Orders.PlaceOrderAsync(Bed.Checkout(PaymentMethod.JazzCash))).Data!;
+        var start = (await bed.Orders.StartPaymentAsync(placed.OrderNumber)).Data!;
+
+        bed.Clock.Offset = TimeSpan.FromHours(25);
+        await bed.Orders.CancelExpiredUnconfirmedAsync();
+
+        var answer = bed.Simulator.BuildJazzCashResult(start.FormFields, approve: true)!;
+        var back = await bed.Orders.HandlePaymentReturnAsync(PaymentMethod.JazzCash, answer.FormFields);
+
+        Assert.Contains("expired", back.Message);
+        var order = await bed.Orders.GetForCustomerAsync(placed.OrderNumber);
+        Assert.Equal(OrderStatus.Cancelled, order!.Status);
+        Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
+        Assert.Contains(order.History, h => h.Note!.Contains("Refund or reinstate"));
+        Assert.Empty(bed.Messages.Emails);
     }
 }

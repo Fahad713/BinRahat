@@ -27,6 +27,7 @@ public class OrderService(
     IAccountService accountService,
     ICurrentUserService currentUser,
     IOptionsMonitor<PaymentSettings> paymentOptions,
+    IOptionsMonitor<CheckoutSettings> checkoutOptions,
     IMapper mapper,
     TimeProvider clock,
     ILogger<OrderService> logger) : IOrderService
@@ -190,6 +191,22 @@ public class OrderService(
             return result;
         }
 
+        // Paid after the order expired and was cancelled automatically: keep the payment on record
+        // for the admin to refund or reinstate, but do not revive the order (its stock was released).
+        if (callback.Status == PaymentStatus.Paid && order.Status == OrderStatus.Cancelled)
+        {
+            await orders.PatchAsync(order.Id, o => o.PaymentStatus = PaymentStatus.Paid, ct);
+            await history.PostAsync(new OrderStatusHistory
+            {
+                OrderId = order.Id,
+                Status = OrderStatus.Cancelled,
+                Note = $"Payment received by {name} (ref {callback.TransactionReference}) after the order had expired. Refund or reinstate it."
+            }, ct);
+            logger.LogWarning("Order {OrderNumber} paid after it was cancelled", order.OrderNumber);
+            result.Message = "We received your payment, but this order had expired. Our team will contact you to arrange your order or a refund.";
+            return result;
+        }
+
         switch (callback.Status)
         {
             case PaymentStatus.Paid when order.PaymentMethod == method:
@@ -318,6 +335,30 @@ public class OrderService(
         }, ct);
 
         return ServiceResult<OrderDetailDto>.Success(mapper.Map<OrderDetailDto>(await orders.GetByIdWithDetailsAsync(order.Id, ct)));
+    }
+
+    public async Task<int> CancelExpiredUnconfirmedAsync(CancellationToken ct = default)
+    {
+        var hours = checkoutOptions.CurrentValue.UnconfirmedOrderExpiryHours;
+        if (hours <= 0) return 0;
+
+        var cutoff = clock.GetUtcNow().UtcDateTime.AddHours(-hours);
+        var expired = await orders.GetUnconfirmedPlacedBeforeAsync(cutoff, ct);
+        foreach (var order in expired)
+        {
+            await orders.PatchAsync(order.Id, o => o.Status = OrderStatus.Cancelled, ct);
+            await orders.RestockAsync(order.Id, ct);
+            await history.PostAsync(new OrderStatusHistory
+            {
+                OrderId = order.Id,
+                Status = OrderStatus.Cancelled,
+                Note = order.PaymentMethod == PaymentMethod.CashOnDelivery
+                    ? $"Cancelled automatically: the text-message code was not entered within {hours} hours. Stock returned."
+                    : $"Cancelled automatically: payment was not received within {hours} hours. Stock returned."
+            }, ct);
+            logger.LogInformation("Order {OrderNumber} cancelled automatically (not confirmed in {Hours} h)", order.OrderNumber, hours);
+        }
+        return expired.Count;
     }
 
     // ---------- Helpers ----------

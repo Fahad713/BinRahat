@@ -50,4 +50,11 @@ public interface IOrderService
 
     /// <summary>Changes the status; Confirmed, Shipped and Delivered email and text the customer. Cancelled puts stock back.</summary>
     Task<ServiceResult<OrderDetailDto>> UpdateStatusAsync(UpdateOrderStatusDto dto, CancellationToken ct = default);
+
+    // ---------- Housekeeping ----------
+    /// <summary>
+    /// Cancels orders still waiting for their text-message code or online payment after
+    /// "Checkout:UnconfirmedOrderExpiryHours" and puts their stock back. Returns how many were cancelled.
+    /// </summary>
+    Task<int> CancelExpiredUnconfirmedAsync(CancellationToken ct = default);
 }

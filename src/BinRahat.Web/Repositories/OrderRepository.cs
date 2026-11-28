@@ -54,6 +54,15 @@ public class OrderRepository(ApplicationDbContext context) : GenericRepository<O
         return null;
     }
 
+    public async Task<IReadOnlyList<Order>> GetUnconfirmedPlacedBeforeAsync(DateTime cutoff, CancellationToken ct = default) =>
+        await Query()
+            .Where(o => o.Status == OrderStatus.Pending && o.PlacedAt < cutoff &&
+                        ((o.PaymentMethod == PaymentMethod.CashOnDelivery && !o.IsPhoneVerified) ||
+                         (o.PaymentMethod != PaymentMethod.CashOnDelivery && o.PaymentStatus != PaymentStatus.Paid)))
+            .OrderBy(o => o.PlacedAt)
+            .Take(200)
+            .ToListAsync(ct);
+
     public async Task RestockAsync(int orderId, CancellationToken ct = default)
     {
         var lines = await Context.OrderItems.AsNoTracking().Where(i => i.OrderId == orderId && i.IsActive).ToListAsync(ct);

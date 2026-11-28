@@ -19,6 +19,12 @@ public interface IOrderRepository : IGenericRepository<Order>
     /// </summary>
     Task<string?> PlaceAsync(Order order, int cartId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Pending orders placed before <paramref name="cutoff"/> that never got confirmed:
+    /// cash on delivery without the text-message code, or online payment not received.
+    /// </summary>
+    Task<IReadOnlyList<Order>> GetUnconfirmedPlacedBeforeAsync(DateTime cutoff, CancellationToken ct = default);
+
     /// <summary>Puts the stock of a cancelled order back.</summary>
     Task RestockAsync(int orderId, CancellationToken ct = default);
 

@@ -135,6 +135,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IOrderNotificationService, OrderNotificationService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddHostedService<UnconfirmedOrderCleanupService>();
 
         return services;
     }

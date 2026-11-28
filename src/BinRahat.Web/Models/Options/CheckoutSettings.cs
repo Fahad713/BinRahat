@@ -19,6 +19,15 @@ public class CheckoutSettings
     public int OtpResendSeconds { get; set; } = 60;
 
     /// <summary>
+    /// Orders still waiting for their text-message code or online payment after this many hours are
+    /// cancelled automatically and their stock is put back (0 turns this off).
+    /// </summary>
+    public int UnconfirmedOrderExpiryHours { get; set; } = 24;
+
+    /// <summary>How often the store looks for such orders.</summary>
+    public int ExpiryCheckMinutes { get; set; } = 30;
+
+    /// <summary>
     /// Development only: show the COD code on the page while SMS is "LogOnly", so the flow can
     /// be tried without a gateway. Ignored outside the Development environment.
     /// </summary>
