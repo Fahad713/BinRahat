@@ -1,0 +1,121 @@
+using BinRahat.Web.Data;
+using BinRahat.Web.Data.Interceptors;
+using BinRahat.Web.Models.Entities.Identity;
+using BinRahat.Web.Models.Options;
+using BinRahat.Web.Repositories;
+using BinRahat.Web.Repositories.Interfaces;
+using BinRahat.Web.Services.Account;
+using BinRahat.Web.Services.Catalog;
+using BinRahat.Web.Services.Common;
+using BinRahat.Web.Services.Customers;
+using BinRahat.Web.Services.Interfaces;
+using BinRahat.Web.Services.Layout;
+using BinRahat.Web.Services.Notifications;
+using BinRahat.Web.Services.Payments;
+using BinRahat.Web.Services.Settings;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace BinRahat.Web.Extensions;
+
+/// <summary>All dependency-injection registrations, grouped by layer.</summary>
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddDbContext<ApplicationDbContext>((provider, options) =>
+        {
+            options.UseSqlServer(
+                configuration.GetConnectionString("DefaultConnection"),
+                sql => sql.EnableRetryOnFailure(3));
+            options.AddInterceptors(provider.GetRequiredService<AuditSaveChangesInterceptor>());
+        });
+        return services;
+    }
+
+    public static IServiceCollection AddStoreIdentity(this IServiceCollection services)
+    {
+        services
+            .AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.SignIn.RequireConfirmedAccount = false;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = false;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>()
+            .AddDefaultTokenProviders();
+
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.LoginPath = "/account/login";
+            options.LogoutPath = "/account/logout";
+            options.AccessDeniedPath = "/account/access-denied";
+            options.Cookie.Name = "binrahat.auth";
+            options.SlidingExpiration = true;
+            options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        });
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the generic repository plus every I{Entity}Repository → {Entity}Repository pair
+    /// found in the Repositories folder, so new repositories need no extra wiring.
+    /// </summary>
+    public static IServiceCollection AddRepositories(this IServiceCollection services)
+    {
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+        var implementations = typeof(GenericRepository<>).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false, IsGenericType: false }
+                        && t.Namespace == typeof(GenericRepository<>).Namespace
+                        && t.Name.EndsWith("Repository"));
+
+        foreach (var implementation in implementations)
+        {
+            var contract = implementation.GetInterfaces().FirstOrDefault(i => i.Name == "I" + implementation.Name);
+            if (contract is not null) services.AddScoped(contract, implementation);
+        }
+        return services;
+    }
+
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
+        services.Configure<SmsSettings>(configuration.GetSection(SmsSettings.SectionName));
+        services.Configure<PaymentSettings>(configuration.GetSection(PaymentSettings.SectionName));
+        services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+        // Business services
+        services.AddScoped<IStoreSettingService, StoreSettingService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<ILayoutService, LayoutService>();
+        services.AddScoped<INewsletterService, NewsletterService>();
+        services.AddScoped<IAccountService, AccountService>();
+
+        // Email + SMS
+        services.AddScoped<IEmailService, SmtpEmailService>();
+        services.AddScoped<ISmsSender, LogOnlySmsSender>();
+        services.AddHttpClient<HttpGatewaySmsSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<ISmsSender>(sp => sp.GetRequiredService<HttpGatewaySmsSender>());
+        services.AddScoped<INotificationService, NotificationService>();
+
+        // Payments: one IPaymentGateway per method. Add Meezan / UBL here later.
+        services.AddScoped<IPaymentGateway, CashOnDeliveryGateway>();
+        services.AddScoped<IPaymentGateway, JazzCashGateway>();
+        services.AddScoped<IPaymentGateway, EasypaisaGateway>();
+        services.AddScoped<IPaymentService, PaymentService>();
+
+        return services;
+    }
+}

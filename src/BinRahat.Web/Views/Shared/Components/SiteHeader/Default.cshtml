@@ -1,0 +1,176 @@
+@model SiteHeaderViewModel
+@{
+    var path = Context.Request.Path.Value?.ToLowerInvariant() ?? "/";
+    string On(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix)) ? "is-current" : "";
+    var pages = new (string Name, string Url)[]
+    {
+        ("About us", "/about"), ("FAQ", "/faq"), ("Track your order", "/track-order"), ("Shipping and returns", "/pages/shipping")
+    };
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.AnnouncementText))
+{
+    <div class="announcement">@Model.AnnouncementText</div>
+}
+
+<header class="site-header" data-header>
+    <div class="wrap site-header__inner">
+        <div class="site-header__start">
+            <button type="button" class="icon-btn site-header__burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" data-menu-open>
+                <partial name="_Icons" model='"menu"' />
+            </button>
+            <a class="logo" href="/" aria-label="Bin Rahat home">
+                <img src="~/images/brand/logo-mono.png" alt="" width="52" height="46" />
+                <span class="logo__name">BIN RAHAT</span>
+            </a>
+        </div>
+
+        <nav class="main-nav" aria-label="Main">
+            <ul class="main-nav__list">
+                <li class="main-nav__item"><a class="main-nav__link @On("/")" href="/">Home</a></li>
+                <li class="main-nav__item has-dropdown has-mega">
+                    <a class="main-nav__link @On("/shop")" href="/shop" aria-haspopup="true">Shop <partial name="_Icons" model='"chevron"' /></a>
+                    <div class="dropdown dropdown--mega">
+                        @foreach (var category in Model.ShopMenu)
+                        {
+                            <div class="dropdown__col">
+                                <a class="dropdown__title" href="@category.Url">@category.Name</a>
+                                @foreach (var child in category.Children)
+                                {
+                                    <a href="@child.Url">@child.Name</a>
+                                }
+                            </div>
+                        }
+                        <div class="dropdown__feature">
+                            <div class="ph ph--t3" style="aspect-ratio:4/3"><span>Menu feature photo</span></div>
+                            <a class="link" href="/shop?sort=newest">New arrivals</a>
+                        </div>
+                    </div>
+                </li>
+                <li class="main-nav__item"><a class="main-nav__link @On("/journal")" href="/journal">Journal</a></li>
+                <li class="main-nav__item has-dropdown">
+                    <a class="main-nav__link" href="/about" aria-haspopup="true">Pages <partial name="_Icons" model='"chevron"' /></a>
+                    <div class="dropdown">
+                        <div class="dropdown__col">
+                            @foreach (var pageLink in pages)
+                            {
+                                <a href="@pageLink.Url">@pageLink.Name</a>
+                            }
+                        </div>
+                    </div>
+                </li>
+                <li class="main-nav__item"><a class="main-nav__link @On("/contact")" href="/contact">Contact</a></li>
+            </ul>
+        </nav>
+
+        <div class="site-header__icons">
+            <button type="button" class="icon-btn" aria-label="Search" aria-expanded="false" aria-controls="search-panel" data-search-open>
+                <partial name="_Icons" model='"search"' />
+            </button>
+
+            @if (Model.IsSignedIn)
+            {
+                <div class="account-menu hide-mobile">
+                    <a class="icon-btn" href="@(Model.IsAdmin ? "/admin" : "/account")" aria-label="Your account" aria-haspopup="true">
+                        <partial name="_Icons" model='"user"' />
+                    </a>
+                    <div class="dropdown dropdown--small">
+                        <div class="dropdown__col">
+                            <span class="dropdown__hello">Hello@(Model.UserFirstName is null ? "" : ", " + Model.UserFirstName)</span>
+                            @if (Model.IsAdmin)
+                            {
+                                <a href="/admin">Admin dashboard</a>
+                            }
+                            <a href="/account">My account</a>
+                            <form method="post" action="/account/logout">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown__button">Sign out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <a class="icon-btn hide-mobile" href="/account/login" aria-label="Sign in"><partial name="_Icons" model='"user"' /></a>
+            }
+
+            <a class="icon-btn hide-mobile" href="/account/wishlist" aria-label="Wishlist"><partial name="_Icons" model='"heart"' /></a>
+            <a class="icon-btn" href="/cart" aria-label="Cart, @Model.CartCount items">
+                <partial name="_Icons" model='"bag"' />
+                <span class="count-badge @(Model.CartCount == 0 ? "is-empty" : "")" data-cart-count>@Model.CartCount</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="search-panel" id="search-panel" hidden data-search-panel>
+        <div class="wrap">
+            <form class="search-panel__form" action="/search" method="get" role="search">
+                <label for="site-search" class="visually-hidden">Search the store</label>
+                <partial name="_Icons" model='"search"' />
+                <input id="site-search" name="q" type="search" placeholder="Search watches, kurtas, leather goods..." autocomplete="off" />
+                <button type="button" class="icon-btn" aria-label="Close search" data-search-close><partial name="_Icons" model='"close"' /></button>
+            </form>
+            <p class="search-panel__hint">Popular: <a href="/search?q=watch">Watches</a> · <a href="/search?q=kurta">Kurtas</a> · <a href="/search?q=shawl">Shawls</a> · <a href="/search?q=wallet">Wallets</a></p>
+        </div>
+    </div>
+</header>
+
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true" data-mobile-menu>
+    <div class="mobile-menu__overlay" data-menu-close></div>
+    <nav class="mobile-menu__panel" aria-label="Mobile menu" role="dialog" aria-modal="true">
+        <div class="mobile-menu__head">
+            <img src="~/images/brand/logo-full.png" alt="Bin Rahat" width="120" height="38" />
+            <button type="button" class="icon-btn" aria-label="Close menu" data-menu-close><partial name="_Icons" model='"close"' /></button>
+        </div>
+        <div class="mobile-menu__body">
+            <a class="mobile-menu__item" href="/">Home</a>
+
+            <button type="button" class="mobile-menu__item mobile-menu__toggle" aria-expanded="false" aria-controls="mm-shop" data-accordion>
+                Shop <span class="mobile-menu__sign" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-menu__sub" id="mm-shop" hidden>
+                @foreach (var category in Model.ShopMenu)
+                {
+                    <a href="@category.Url">@category.Name</a>
+                }
+                <a href="/shop" class="mobile-menu__all">Shop all</a>
+            </div>
+
+            <a class="mobile-menu__item" href="/journal">Journal</a>
+
+            <button type="button" class="mobile-menu__item mobile-menu__toggle" aria-expanded="false" aria-controls="mm-pages" data-accordion>
+                Pages <span class="mobile-menu__sign" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-menu__sub" id="mm-pages" hidden>
+                @foreach (var pageLink in pages)
+                {
+                    <a href="@pageLink.Url">@pageLink.Name</a>
+                }
+            </div>
+
+            <a class="mobile-menu__item" href="/contact">Contact</a>
+
+            <div class="mobile-menu__links">
+                @if (Model.IsSignedIn)
+                {
+                    <a href="@(Model.IsAdmin ? "/admin" : "/account")"><partial name="_Icons" model='"user"' />@(Model.IsAdmin ? "Admin dashboard" : "My account")</a>
+                }
+                else
+                {
+                    <a href="/account/login"><partial name="_Icons" model='"user"' />Log in / Register</a>
+                }
+                <a href="/account/wishlist"><partial name="_Icons" model='"heart"' />Wishlist</a>
+                <a href="/track-order"><partial name="_Icons" model='"truck"' />Track order</a>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.WhatsAppNumber))
+        {
+            <div class="mobile-menu__foot">Need help? WhatsApp @Model.WhatsAppNumber</div>
+        }
+        else
+        {
+            <div class="mobile-menu__foot">Cash on delivery across Pakistan</div>
+        }
+    </nav>
+</div>

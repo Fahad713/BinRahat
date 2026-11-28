@@ -1,0 +1,56 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create an account";
+}
+
+<section class="auth">
+    <div class="auth__box reveal">
+        <div class="sec-head">
+            <p class="eyebrow">Join Bin Rahat</p>
+            <h1 class="h-l">Create an account</h1>
+            <hr class="rule" />
+            <p class="muted small" style="margin:0">Track orders, save addresses and keep a wishlist. You can also check out as a guest.</p>
+        </div>
+
+        <form class="auth__form" asp-action="Register" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="input" autocomplete="name" autofocus />
+                <span asp-validation-for="FullName" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="input" autocomplete="email" />
+                <span asp-validation-for="Email" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="PhoneNumber"></label>
+                <input asp-for="PhoneNumber" class="input" autocomplete="tel" placeholder="0300 1234567" />
+                <span class="help">Optional. Used for order updates by SMS.</span>
+                <span asp-validation-for="PhoneNumber" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="input" autocomplete="new-password" />
+                <span class="help">At least 8 characters, with a number.</span>
+                <span asp-validation-for="Password" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ConfirmPassword"></label>
+                <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="err"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create account</button>
+        </form>
+
+        <p class="auth__alt">Already have an account? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

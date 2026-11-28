@@ -1,0 +1,40 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string title ? $"{title} | Bin Rahat" : "Bin Rahat | Clothing, watches and accessories")</title>
+    <meta name="description" content="@(ViewData["Description"] as string ?? "Bin Rahat: considered clothing, watches and leather goods. Cash on delivery across Pakistan.")" />
+    <meta name="theme-color" content="#1C1A18" />
+    <link rel="icon" type="image/png" href="~/favicon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    @await Component.InvokeAsync("SiteHeader")
+
+    <main id="main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    @await Component.InvokeAsync("SiteFooter")
+
+    @if (TempData["Toast"] is string toast)
+    {
+        <div class="toast is-visible" role="status" data-toast>@toast</div>
+    }
+    else
+    {
+        <div class="toast" role="status" aria-live="polite" data-toast></div>
+    }
+
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

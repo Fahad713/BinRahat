@@ -1,0 +1,39 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<section class="auth">
+    <div class="auth__box reveal">
+        <div class="sec-head">
+            <p class="eyebrow">Welcome back</p>
+            <h1 class="h-l">Sign in</h1>
+            <hr class="rule" />
+        </div>
+
+        <form class="auth__form" asp-action="Login" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="input" autocomplete="email" autofocus />
+                <span asp-validation-for="Email" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="input" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="err"></span>
+            </div>
+            <label class="check"><input asp-for="RememberMe" /> Keep me signed in</label>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <p class="auth__alt">New to Bin Rahat? <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

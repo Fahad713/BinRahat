@@ -1,0 +1,33 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="adm-top">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1 class="h-l">Hello, @Model.AdminName</h1>
+    </div>
+    <form method="post" action="/account/logout">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-outline btn-sm" type="submit">Sign out</button>
+    </form>
+</div>
+
+<div class="g4">
+    <div class="adm-card kpi reveal"><div class="kpi__v">@Model.CategoryCount</div><div class="kpi__l">Active categories</div></div>
+    <div class="adm-card kpi reveal reveal-delay-1"><div class="kpi__v">@Model.ProductCount</div><div class="kpi__l">Products</div></div>
+    <div class="adm-card kpi reveal reveal-delay-2"><div class="kpi__v">@Model.OrderCount</div><div class="kpi__l">Orders</div></div>
+    <div class="adm-card kpi reveal reveal-delay-3"><div class="kpi__v">@Model.SubscriberCount</div><div class="kpi__l">Newsletter subscribers</div></div>
+</div>
+
+<div class="adm-card stack">
+    <h2 class="h-m">Payment methods</h2>
+    <div class="row">
+        @foreach (var method in Model.PaymentMethods)
+        {
+            <span class="tag tag--info">@method</span>
+        }
+    </div>
+    <p class="muted small" style="margin:0">JazzCash and Easypaisa stay in sandbox mode until your merchant details are added. The full admin panel arrives in phase 5.</p>
+</div>
