@@ -1,0 +1,152 @@
+@using BinRahat.Web.Models.ViewModels.Product
+@model ProductPageViewModel
+@{
+    ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.MetaDescription;
+    ViewData["Canonical"] = Model.Url;
+    ViewData["OgType"] = "product";
+    ViewData["OgImage"] = Model.Purchase.Images[0].Url;
+    ViewData["PurchaseIdPrefix"] = "pdp";
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/product.css" asp-append-version="true" />
+    <script type="application/ld+json">@Html.Raw(ProductStructuredData.Product(Model, origin))</script>
+    <script type="application/ld+json">@Html.Raw(ProductStructuredData.Breadcrumbs(Model, origin))</script>
+}
+
+<div class="wrap pdp-page">
+    <nav class="crumbs pdp-crumbs" aria-label="Breadcrumb">
+        <ol>
+            @foreach (var crumb in Model.Breadcrumbs)
+            {
+                <li>
+                    @if (crumb.Url is null)
+                    {
+                        <span aria-current="page">@crumb.Name</span>
+                    }
+                    else
+                    {
+                        <a href="@crumb.Url">@crumb.Name</a>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+
+    <div class="pdp" data-gallery data-pdp>
+        <partial name="_Gallery" model="Model.Purchase.Images" />
+
+        <div class="pdp__info">
+            <div class="pdp__head">
+                <p class="eyebrow">@Model.Eyebrow</p>
+                <h1 class="pdp__title">@Model.Name</h1>
+                <div class="pdp__rating">
+                    @if (Model.ReviewCount > 0)
+                    {
+                        <partial name="Catalog/_Stars" model="Model.AverageRating" />
+                        <a class="small pdp__rating-link" href="#reviews">@Model.ReviewCount review@(Model.ReviewCount == 1 ? "" : "s")</a>
+                    }
+                    else
+                    {
+                        <a class="small pdp__rating-link" href="#reviews">Be the first to review</a>
+                    }
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+            {
+                <p class="pdp__short">@Model.ShortDescription</p>
+            }
+
+            <partial name="Catalog/_PurchasePanel" model="Model.Purchase" view-data="ViewData" />
+
+            @if (Model.ShowSizeGuide)
+            {
+                <button type="button" class="pdp__size-link" data-size-guide-open aria-haspopup="dialog">Size guide</button>
+            }
+
+            <button type="button" class="btn btn-dark btn-block" data-buy-now @(Model.Purchase.InStock ? "" : "disabled")>Buy it now</button>
+
+            <ul class="pdp__perks">
+                <li><partial name="_Icons" model='"truck"' /><span>Delivery across Pakistan@(Model.Shipping.FlatFeeText is null ? "" : $" for {Model.Shipping.FlatFeeText}")</span></li>
+                @if (Model.Shipping.FreeAboveText is not null)
+                {
+                    <li><partial name="_Icons" model='"check"' /><span>Free delivery on orders above @Model.Shipping.FreeAboveText</span></li>
+                }
+                <li><partial name="_Icons" model='"card"' /><span>Pay with cash on delivery, JazzCash or Easypaisa</span></li>
+                <li><partial name="_Icons" model='"returns"' /><span>Easy returns. <a href="/pages/returns">Read the returns policy</a></span></li>
+            </ul>
+
+            <div class="pdp__accordions">
+                @if (!string.IsNullOrWhiteSpace(Model.DescriptionHtml))
+                {
+                    <details class="acc" open>
+                        <summary>Description<span class="acc__sign" aria-hidden="true"></span></summary>
+                        <div class="acc__body rich-text">@Html.Raw(Model.DescriptionHtml)</div>
+                    </details>
+                }
+                <details class="acc">
+                    <summary>Specifications<span class="acc__sign" aria-hidden="true"></span></summary>
+                    <div class="acc__body">
+                        <dl class="specs">
+                            @foreach (var row in Model.Specifications)
+                            {
+                                <div><dt>@row.Label</dt><dd>@row.Value</dd></div>
+                            }
+                        </dl>
+                    </div>
+                </details>
+                <details class="acc">
+                    <summary>Shipping and returns<span class="acc__sign" aria-hidden="true"></span></summary>
+                    <div class="acc__body">
+                        <p>We deliver to every city in Pakistan. The delivery fee and time for your city are shown at checkout@(Model.Shipping.FreeAboveText is null ? "." : $", and delivery is free on orders above {Model.Shipping.FreeAboveText}.")</p>
+                        <p>Cash on delivery orders are confirmed with a one-time SMS code. You can also pay with JazzCash or Easypaisa.</p>
+                        <p>Changed your mind? Unworn items in their original packaging can be returned. <a class="pdp__inline-link" href="/pages/returns">Read the returns policy</a>.</p>
+                    </div>
+                </details>
+            </div>
+
+            <p class="small muted pdp__meta">SKU: <span data-sku>@Model.Sku</span> · Category: @Model.CategoryName</p>
+        </div>
+    </div>
+
+    <partial name="_Reviews" model="Model" />
+
+    @if (Model.Related.Count > 0)
+    {
+        <section class="pdp-section pdp-related reveal-on-scroll" aria-labelledby="related-title">
+            <div class="sec-head">
+                <p class="eyebrow">You may also like</p>
+                <h2 class="h-l" id="related-title">Related pieces</h2>
+                <hr class="rule" />
+            </div>
+            <div class="product-grid pdp-related__grid">
+                @foreach (var card in Model.Related)
+                {
+                    <partial name="Catalog/_ProductCard" model="card" />
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@* Mobile: price + add to cart, shown once the main button scrolls away. *@
+<div class="pdp-sticky" data-sticky-bar aria-hidden="true" inert>
+    <div class="pdp-sticky__info">
+        <span class="pdp-sticky__name">@Model.Name</span>
+        <span class="pdp-sticky__price" data-sticky-price>@Model.Purchase.PriceText</span>
+    </div>
+    <button type="button" class="btn btn-primary pdp-sticky__add" data-sticky-add @(Model.Purchase.InStock ? "" : "disabled")>@(Model.Purchase.InStock ? "Add to cart" : "Sold out")</button>
+</div>
+
+<partial name="_Lightbox" model="Model.Purchase.Images" />
+
+@if (Model.ShowSizeGuide)
+{
+    <partial name="_SizeGuide" />
+}
+
+@section Scripts {
+    <script src="~/js/product.js" asp-append-version="true" defer></script>
+}
