@@ -1,0 +1,104 @@
+@using BinRahat.Web.Controllers
+@using BinRahat.Web.Models.ViewModels.Orders
+@model TrackOrderViewModel
+@{
+    ViewData["Title"] = "Track your order";
+    ViewData["Description"] = "Enter your order number and mobile number to see where your Bin Rahat order is.";
+    ViewData["Canonical"] = "/track-order";
+    var result = Model.Result;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<section class="banner ord-hero ord-hero--track">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Track your order</span></nav>
+        <h1 class="h-l reveal">Track your order</h1>
+        <hr class="rule" />
+        <p class="muted ord-hero__sub reveal reveal-delay-1">Enter your order number and the mobile number you used at checkout.</p>
+    </div>
+</section>
+
+<div class="wrap ord-page ord-track">
+    <form class="panel ord-card ord-track__form reveal reveal-delay-1" method="post" action="/track-order" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly"></div>
+        <div class="ord-track__fields">
+            <div class="field">
+                <label asp-for="OrderNumber"></label>
+                <input asp-for="OrderNumber" class="input" placeholder="e.g. BR2611281234" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <span asp-validation-for="OrderNumber" class="err"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone" class="input" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="err"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary ord-track__btn">Find my order</button>
+        <p class="help">Your order number is in the email and text message we sent when you ordered.</p>
+    </form>
+
+    @if (Model.NotFound)
+    {
+        <div class="ord-notice ord-notice--err reveal" role="alert" tabindex="-1" data-focus-on-load>
+            <p>@OrderController.NotFoundMessage</p>
+        </div>
+    }
+
+    @if (result is not null)
+    {
+        <section class="ord-track__result stack" aria-labelledby="ord-result-title" tabindex="-1" data-focus-on-load>
+            <div class="panel ord-card reveal">
+                <div class="between ord-card__head ord-track__head">
+                    <div>
+                        <p class="eyebrow">Order @result.OrderNumber</p>
+                        <h2 class="h-m" id="ord-result-title">@result.StatusText</h2>
+                        <p class="small muted">Placed @result.PlacedAtText &middot; Delivering to @result.ShippingCity</p>
+                    </div>
+                    <span class="tag tag--@result.StatusTone">@result.StatusText</span>
+                </div>
+                @if (result.IsClosed)
+                {
+                    <p class="ord-closed">This order was @result.StatusText.ToLowerInvariant(). If you have any questions, please get in touch and we'll be glad to help.</p>
+                }
+                <partial name="_Timeline" model="result.Timeline" />
+
+                @if (!string.IsNullOrWhiteSpace(result.CourierName) || !string.IsNullOrWhiteSpace(result.TrackingNumber))
+                {
+                    <div class="ord-courier">
+                        <partial name="_Icons" model='"truck"' />
+                        <div>
+                            @if (!string.IsNullOrWhiteSpace(result.CourierName))
+                            {
+                                <p class="ord-kv"><span class="lbl">Courier</span> <span>@result.CourierName</span></p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(result.TrackingNumber))
+                            {
+                                <p class="ord-kv">
+                                    <span class="lbl">Tracking number</span>
+                                    <span class="ord-number__value ord-number__value--sm">@result.TrackingNumber</span>
+                                    <button type="button" class="ord-copy" data-copy="@result.TrackingNumber" aria-label="Copy tracking number"><span data-copy-label>Copy</span></button>
+                                </p>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="panel ord-card reveal reveal-delay-1">
+                <h2 class="h-s ord-card__head">Items <span class="muted small">(@result.ItemCount)</span></h2>
+                <partial name="_Lines" model="result.Lines" />
+                <dl class="ord-totals ord-totals--line">
+                    <div><dt>Payment</dt><dd>@result.PaymentMethodText <span class="tag tag--@result.PaymentStatusTone">@result.PaymentStatusText</span></dd></div>
+                    <div class="ord-totals__grand"><dt>Total</dt><dd>@result.GrandTotalText</dd></div>
+                </dl>
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/orders.js" asp-append-version="true" defer></script>
+}

@@ -1,0 +1,30 @@
+@using BinRahat.Web.Models.ViewModels.Orders
+@model List<OrderTimelineStepViewModel>
+@* The order journey: placed, confirmed, shipped, delivered. Shared by confirmation and tracking. *@
+<ol class="ord-journey">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var step = Model[i];
+        var state = step.IsCurrent ? "is-current" : step.IsReached ? "is-done" : "is-todo";
+        <li class="ord-journey__step @state" style="--i:@i" aria-current="@(step.IsCurrent ? "step" : null)">
+            <span class="ord-journey__dot" aria-hidden="true">
+                @if (step.IsReached && !step.IsCurrent)
+                {
+                    <partial name="_Icons" model='"check"' />
+                }
+            </span>
+            <span class="ord-journey__text">
+                <span class="ord-journey__label">@step.Label</span>
+                @if (step.DateText is not null)
+                {
+                    <span class="ord-journey__date">@step.DateText</span>
+                }
+                else if (!step.IsReached)
+                {
+                    <span class="ord-journey__date">Coming up</span>
+                }
+                <span class="visually-hidden">@(step.IsCurrent ? "(where your order is now)" : step.IsReached ? "(done)" : "(not yet)")</span>
+            </span>
+        </li>
+    }
+</ol>

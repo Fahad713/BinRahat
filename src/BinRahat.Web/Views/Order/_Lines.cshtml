@@ -1,0 +1,23 @@
+@using BinRahat.Web.Models.ViewModels.Orders
+@model List<OrderLineViewModel>
+@* The products in an order. Shared by confirmation and tracking. *@
+<ul class="ord-lines">
+    @foreach (var line in Model)
+    {
+        <li class="ord-line">
+            <div class="ord-line__img">
+                <img src="@line.ImageUrl" alt="" width="72" height="90" loading="lazy" decoding="async" />
+                <span class="ord-line__qty" aria-hidden="true">@line.Quantity</span>
+            </div>
+            <div class="ord-line__info">
+                <p class="ord-line__name">@line.ProductName</p>
+                @if (!string.IsNullOrWhiteSpace(line.VariantTitle))
+                {
+                    <p class="ord-line__meta">@line.VariantTitle</p>
+                }
+                <p class="ord-line__meta">Qty @line.Quantity &middot; @line.UnitPriceText each</p>
+            </div>
+            <div class="ord-line__total price">@line.LineTotalText</div>
+        </li>
+    }
+</ul>

@@ -1,0 +1,155 @@
+@using BinRahat.Web.Models.ViewModels.Orders
+@model OrderConfirmationViewModel
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+    ViewData["Description"] = "Your Bin Rahat order details.";
+    ViewData["NoIndex"] = true;
+    var heading = Model.AwaitingVerification ? "One last step"
+        : Model.AwaitingPayment ? "Almost there"
+        : Model.IsClosed ? "Your order"
+        : "Thank you for your order";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+}
+
+<section class="banner ord-hero">
+    <div class="wrap">
+        <p class="eyebrow reveal">@(string.IsNullOrWhiteSpace(Model.FirstName) ? "Bin Rahat" : $"Dear {Model.FirstName}")</p>
+        <h1 class="h-l ord-hero__title reveal reveal-delay-1">@heading</h1>
+        <hr class="rule" />
+        <div class="ord-hero__meta reveal reveal-delay-2">
+            <div class="ord-number">
+                <span class="lbl">Order number</span>
+                <span class="ord-number__value" data-copy-source>@Model.OrderNumber</span>
+                <button type="button" class="ord-copy" data-copy="@Model.OrderNumber" aria-label="Copy order number @Model.OrderNumber">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1.5" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
+                    <span data-copy-label>Copy</span>
+                </button>
+            </div>
+            <div class="row ord-hero__tags">
+                <span class="tag tag--@Model.StatusTone">@Model.StatusText</span>
+                <span class="small muted">Placed @Model.PlacedAtText</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="wrap ord-page">
+    <div class="ord-grid">
+        <div class="ord-main stack">
+            @if (!string.IsNullOrWhiteSpace(Model.PaymentMessage))
+            {
+                <div class="ord-notice ord-notice--info reveal" role="status">
+                    <p>@Model.PaymentMessage</p>
+                </div>
+            }
+
+            @if (Model.AwaitingVerification)
+            {
+                <div class="ord-notice ord-notice--warn ord-notice--big reveal" role="alert">
+                    <div>
+                        <h2 class="h-s">Please confirm your mobile number</h2>
+                        <p>We've sent a short code by text message to @Model.ShippingPhoneText. Enter it to confirm your cash on delivery order. We'll start preparing it as soon as it's confirmed.</p>
+                    </div>
+                    <a class="btn btn-primary" href="@Model.VerifyUrl">Enter my code</a>
+                </div>
+            }
+            else if (Model.AwaitingPayment)
+            {
+                <div class="ord-notice ord-notice--warn ord-notice--big reveal" role="alert">
+                    <div>
+                        <h2 class="h-s">Your payment hasn't come through yet</h2>
+                        <p>Your order is saved. You can try paying with @Model.PaymentMethodText again, or pay in cash when it arrives.</p>
+                    </div>
+                    <div class="ord-notice__actions">
+                        <a class="btn btn-primary" href="@Model.PayUrl">Pay now</a>
+                        <form method="post" action="@Model.SwitchToCodUrl">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="method" value="0" />
+                            <button type="submit" class="btn btn-outline">Switch to cash on delivery</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else if (!Model.IsClosed)
+            {
+                <p class="ord-lead reveal">
+                    We've received your order and will keep you posted@(string.IsNullOrWhiteSpace(Model.Email) ? " by text message" : " by email and text message") as it moves along.
+                </p>
+            }
+
+            <section class="panel ord-card reveal reveal-delay-1" aria-labelledby="ord-journey-title">
+                <div class="between ord-card__head">
+                    <h2 class="h-s" id="ord-journey-title">Order journey</h2>
+                    <a class="link" href="@Model.TrackUrl">Track order</a>
+                </div>
+                @if (Model.IsClosed)
+                {
+                    <p class="ord-closed">This order was @Model.StatusText.ToLowerInvariant(). If you have any questions, please get in touch and we'll be glad to help.</p>
+                }
+                <partial name="_Timeline" model="Model.Timeline" />
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-2" aria-labelledby="ord-items-title">
+                <h2 class="h-s ord-card__head" id="ord-items-title">Your items <span class="muted small">(@Model.ItemCount)</span></h2>
+                <partial name="_Lines" model="Model.Lines" />
+            </section>
+        </div>
+
+        <aside class="ord-side stack" aria-label="Order summary">
+            <section class="panel panel--cream ord-card reveal reveal-delay-1" aria-labelledby="ord-total-title">
+                <h2 class="h-s ord-card__head" id="ord-total-title">Summary</h2>
+                <dl class="ord-totals">
+                    <div><dt>Subtotal</dt><dd>@Model.SubtotalText</dd></div>
+                    @if (Model.HasDiscount)
+                    {
+                        <div class="ord-totals__save"><dt>Discount@(Model.DiscountCodeText is null ? "" : $" ({Model.DiscountCodeText})")</dt><dd>@Model.DiscountText</dd></div>
+                    }
+                    <div><dt>Delivery</dt><dd>@Model.ShippingText</dd></div>
+                    <div class="ord-totals__grand"><dt>Total</dt><dd>@Model.GrandTotalText</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-2" aria-labelledby="ord-payment-title">
+                <h2 class="h-s ord-card__head" id="ord-payment-title">Payment</h2>
+                <p class="ord-kv"><span class="lbl">Method</span> <span>@Model.PaymentMethodText</span></p>
+                <p class="ord-kv"><span class="lbl">Status</span> <span class="tag tag--@Model.PaymentStatusTone">@Model.PaymentStatusText</span></p>
+                @if (Model.IsCashOnDelivery && !Model.IsClosed)
+                {
+                    <p class="small muted">Please keep @Model.GrandTotalText ready for the courier.</p>
+                }
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-2" aria-labelledby="ord-address-title">
+                <h2 class="h-s ord-card__head" id="ord-address-title">Delivery address</h2>
+                <address class="ord-address">
+                    <b>@Model.ShippingFullName</b>
+                    @foreach (var line in Model.AddressLines)
+                    {
+                        <span>@line</span>
+                    }
+                    <span>@Model.ShippingPhoneText</span>
+                </address>
+                @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+                {
+                    <p class="small muted ord-note"><span class="lbl">Your note</span><br />@Model.CustomerNote</p>
+                }
+            </section>
+
+            @if (Model.ShowAccountOffer)
+            {
+                <partial name="_AccountOffer" model="Model.Account" />
+            }
+        </aside>
+    </div>
+
+    <div class="row ord-actions">
+        <a class="btn btn-primary" href="/shop">Continue shopping</a>
+        <a class="btn btn-outline" href="@Model.TrackUrl">Track this order</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/orders.js" asp-append-version="true" defer></script>
+}
