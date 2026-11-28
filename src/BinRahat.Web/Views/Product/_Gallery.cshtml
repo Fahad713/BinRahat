@@ -1,0 +1,33 @@
+@model List<ProductImageViewModel>
+@*
+    Product photos. Uses the shared gallery hooks from catalog.js ([data-gallery] is the .pdp wrapper, so picking a colour
+    switches the photo). product.js adds hover zoom, swipe and the full-screen lightbox.
+*@
+@{
+    var first = Model[0];
+}
+<div class="pdp__gallery @(Model.Count > 1 ? "" : "pdp__gallery--single")">
+    @if (Model.Count > 1)
+    {
+        <div class="pdp__thumbs" data-thumbs>
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var image = Model[i];
+                <button type="button" class="pdp__thumb @(i == 0 ? "is-on" : "")" data-gallery-thumb="@image.Url" data-image-id="@image.Id"
+                        data-alt="@image.Alt" aria-label="Show photo @(i + 1) of @Model.Count" aria-pressed="@(i == 0 ? "true" : "false")">
+                    <img src="@image.Url" alt="" width="88" height="110" loading="@(i < 4 ? "eager" : "lazy")" decoding="async" />
+                </button>
+            }
+        </div>
+    }
+    <div class="pdp__stage" data-zoom-stage>
+        <button type="button" class="pdp__zoom" data-zoom aria-label="Open photo full screen" aria-haspopup="dialog">
+            <img class="pdp__main" src="@first.Url" alt="@first.Alt" width="800" height="1000" fetchpriority="high" decoding="async" data-gallery-main />
+            <span class="pdp__hint" aria-hidden="true"><partial name="_Icons" model='"zoom"' /></span>
+        </button>
+        @if (Model.Count > 1)
+        {
+            <span class="pdp__count" aria-hidden="true"><span data-photo-index>1</span> / @Model.Count</span>
+        }
+    </div>
+</div>
