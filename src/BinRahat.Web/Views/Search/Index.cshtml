@@ -1,0 +1,107 @@
+@using BinRahat.Web.Models.ViewModels.Search
+@model SearchPageViewModel
+@{
+    var hasQuery = Model.Query.Length > 0;
+    ViewData["Title"] = hasQuery ? $"Search results for “{Model.Query}”" : "Search";
+    ViewData["Description"] = "Search Bin Rahat clothing, watches and accessories.";
+    ViewData["Canonical"] = "/search";
+    ViewData["NoIndex"] = true;
+    var popular = new[] { ("Watches", "watch"), ("Kurtas", "kurta"), ("Leather", "leather"), ("Shawls", "shawl"), ("Linen", "linen") };
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+}
+
+<section class="banner search-banner">
+    <div class="wrap">
+        <h1 class="h-l">Search</h1>
+        <form class="search-box" action="/search" method="get" role="search" data-live-search>
+            <label for="search-page-q" class="visually-hidden">Search products</label>
+            <input id="search-page-q" class="input search-box__input" type="search" name="q" value="@Model.Query"
+                   placeholder="Search watches, shirts, leather..." autocomplete="off" maxlength="80" data-live-input />
+            <button class="search-box__go" type="submit" aria-label="Search"><partial name="_Icons" model='"search"' /></button>
+            <div class="live-results live-results--floating" data-live-results hidden></div>
+        </form>
+        <p class="small muted search-banner__popular">
+            Popular:
+            @for (var i = 0; i < popular.Length; i++)
+            {
+                <a href="/search?q=@popular[i].Item2">@popular[i].Item1</a>@(i < popular.Length - 1 ? " · " : "")
+            }
+        </p>
+    </div>
+</section>
+
+<div class="wrap search-results" id="results">
+    @if (!hasQuery)
+    {
+        <div class="panel panel--cream center shop-empty">
+            <h2 class="h-m">What are you looking for?</h2>
+            <p class="muted">Type a product, a category or a brand above, or browse everything we have.</p>
+            <a class="btn btn-primary" href="/shop">Browse the collection</a>
+        </div>
+    }
+    else if (Model.TotalCount > 0)
+    {
+        <div class="search-results__head">
+            <h2 class="h-m">@Model.TotalCount @(Model.TotalCount == 1 ? "result" : "results") for “@Model.Query”</h2>
+            <form class="shop-toolbar__sort" action="/search" method="get">
+                <input type="hidden" name="q" value="@Model.Query" />
+                <label class="lbl" for="search-sort">Sort</label>
+                <select id="search-sort" class="input" name="sort" data-sort>
+                    @foreach (var option in Model.SortOptions)
+                    {
+                        <option value="@option.Value" selected="@option.IsSelected">@option.Label</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm shop-no-js">Sort</button>
+            </form>
+        </div>
+
+        @if (Model.Categories.Count > 0)
+        {
+            <div class="search-cats" role="group" aria-label="Matching categories">
+                <span class="lbl">Categories</span>
+                @foreach (var category in Model.Categories)
+                {
+                    <a class="chip" href="@category.Url">@category.Name</a>
+                }
+            </div>
+        }
+
+        <p class="small muted search-results__count">Showing @Model.FirstItem–@Model.LastItem of @Model.TotalCount</p>
+
+        <div class="product-grid">
+            @for (var i = 0; i < Model.Products.Count; i++)
+            {
+                ViewData["CardEager"] = i < 4;
+                <partial name="Catalog/_ProductCard" model="Model.Products[i]" view-data="ViewData" />
+            }
+        </div>
+        <partial name="~/Views/Shop/_Pager.cshtml" model="Model.Pager" />
+    }
+    else
+    {
+        <div class="panel panel--cream center shop-empty">
+            <p class="eyebrow">Nothing found</p>
+            <h2 class="h-m">No results for “@Model.Query”</h2>
+            <p class="muted">Check the spelling or try a broader word, like one of these:</p>
+            <div class="shop-empty__chips">
+                @foreach (var (label, term) in popular)
+                {
+                    <a class="chip" href="/search?q=@term">@label</a>
+                }
+                @foreach (var category in Model.Categories)
+                {
+                    <a class="chip" href="@category.Url">@category.Name</a>
+                }
+            </div>
+            <a class="btn btn-primary" href="/shop">Browse the collection</a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/shop.js" asp-append-version="true" defer></script>
+}

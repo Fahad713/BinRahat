@@ -1,0 +1,40 @@
+/* Live search suggestions (header search panel and the search page box). Loaded from the header. */
+.live-results { margin-top: 14px; text-align: left; }
+.live-results[hidden] { display: none; }
+.live-results--floating {
+  position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 5; margin: 0; padding: 10px 8px;
+  background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-2);
+  max-height: min(70vh, 560px); overflow-y: auto; animation: fadeUp 260ms var(--ease) both;
+}
+.search-panel .live-results { max-height: calc(100vh - 240px); max-height: calc(100dvh - 240px); overflow-y: auto; overscroll-behavior: contain; margin-left: -14px; margin-right: -14px; }
+.search-panel .live-results:not([hidden]) + .search-panel__hint { display: none; }
+
+.live-results__list { transition: opacity var(--fast) var(--ease); }
+.live-results.is-loading .live-results__list { opacity: .55; }
+.live-results__group { padding-bottom: 6px; }
+.live-results__group-title { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding: 10px 14px 6px; }
+
+.live-results__item { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 8px 14px; color: var(--text); }
+.live-results__item:hover, .live-results__item.is-active { background: var(--cream); color: var(--ink); }
+.live-results__item.is-active { box-shadow: inset 2px 0 0 var(--gold); }
+.live-results__thumb { width: 44px; height: 55px; flex: none; object-fit: cover; background: var(--sand); }
+.live-results__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.live-results__name { font-family: var(--serif); font-size: 18px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-results__meta { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.live-results__price { font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; display: flex; gap: 8px; align-items: baseline; }
+.live-results__price s { color: var(--soft); font-weight: 400; font-size: 13px; }
+.live-results__now { color: var(--deep); }
+.live-results__item--cat { justify-content: space-between; }
+
+.live-results__foot { padding: 6px 0 2px; }
+.live-results__all.live-results__item {
+  display: inline-flex; min-height: 44px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 500; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--gold);
+}
+.live-results__msg { margin: 0; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+
+@media (min-width: 768px) {
+  .search-panel .live-results__list { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .search-panel .live-results__list--single { grid-template-columns: minmax(0, 1fr); }
+  .search-panel .live-results__foot { grid-column: 1 / -1; }
+}
