@@ -1,0 +1,30 @@
+@model AdminListViewModel<CustomerRowViewModel>
+@{ ViewData["Title"] = "Customers"; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col" class="adm-num">Orders</th><th scope="col" class="adm-num">Spent</th><th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr class="@(c.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/customers/@c.Id">@c.FullName</a><br /><span class="small muted">@c.Email</span></td>
+                        <td class="adm-nowrap">@(c.PhoneText ?? "None")</td>
+                        <td class="adm-num">@c.OrderCount</td>
+                        <td class="adm-num">@c.SpentText</td>
+                        <td class="adm-nowrap">@c.JoinedText</td>
+                        <td class="adm-nowrap">@c.LastLoginText</td>
+                        <td><span class="tag @(c.IsActive ? "tag--ok" : "tag--mute")">@(c.IsActive ? "Active" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

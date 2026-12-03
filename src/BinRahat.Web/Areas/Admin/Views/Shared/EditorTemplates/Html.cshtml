@@ -1,0 +1,3 @@
+@model string
+@Html.TextArea("", ViewData.TemplateInfo.FormattedModelValue?.ToString(), 14, 0, new { @class = "input af-textarea af-html", placeholder = ViewData.ModelMetadata.Placeholder, spellcheck = "true" })
+<span class="help">Write in plain paragraphs (a blank line starts a new one). Simple HTML such as &lt;b&gt;, &lt;a&gt;, &lt;h2&gt; and &lt;ul&gt; also works.</span>

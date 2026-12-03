@@ -1,0 +1,47 @@
+@model CategoryListViewModel
+@{ ViewData["Title"] = "Categories"; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">Categories</h1>
+        <p class="muted small adm-intro">Top-level categories make the main Shop menu; sub-categories sit inside them. A category with products can't be deactivated until its products are moved.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="/admin/categories/new">Add category</a>
+</div>
+
+<div class="adm-card adm-toolbar">
+    <nav class="adm-chips" aria-label="Filter">
+        <a class="chip @(Model.ShowInactive ? null : "is-on")" href="/admin/categories">Active</a>
+        <a class="chip @(Model.ShowInactive ? "is-on" : null)" href="/admin/categories?inactive=true">Include deactivated</a>
+    </nav>
+</div>
+
+<div class="tbox adm-table">
+    <table class="tbl">
+        <thead><tr><th scope="col">Category</th><th scope="col">Link</th><th scope="col" class="adm-num">Products</th><th scope="col">Menu</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Rows)
+            {
+                <tr class="@(c.IsChild ? "cat-child" : null) @(c.IsActive ? null : "is-off")">
+                    <td>
+                        <div class="adm-cell">
+                            @if (!c.IsChild && !string.IsNullOrEmpty(c.ImageUrl)) { <img class="adm-thumb" src="@c.ImageUrl" alt="" loading="lazy" width="48" height="48" /> }
+                            <a class="adm-name" href="/admin/categories/@c.Id">@c.Name</a>
+                        </div>
+                    </td>
+                    <td class="small muted">/shop/@c.Slug</td>
+                    <td class="adm-num"><a href="/admin/products?category=@c.Id">@c.ProductCount</a></td>
+                    <td>@(c.ShowInMenu ? "Shown" : "Hidden")</td>
+                    <td class="adm-num">@c.SortOrder</td>
+                    <td><span class="tag @(c.IsActive ? "tag--ok" : "tag--mute")">@(c.IsActive ? "Active" : "Deactivated")</span></td>
+                    <td class="adm-num">
+                        @if (!c.IsChild && c.IsActive)
+                        {
+                            <a class="link small" href="/admin/categories/new?parent=@c.Id">Add sub-category</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -157,3 +157,14 @@ public class UpdateOrderStatusDto
     public string? CourierName { get; set; }
     public string? TrackingNumber { get; set; }
 }
+
+/// <summary>Admin orders list filters. Dates are UTC bounds (from inclusive, to exclusive).</summary>
+public class OrderAdminQueryDto
+{
+    public int Page { get; set; } = 1;
+    public OrderStatus? Status { get; set; }
+    public string? Search { get; set; }
+    public PaymentMethod? Method { get; set; }
+    public DateTime? FromUtc { get; set; }
+    public DateTime? ToUtc { get; set; }
+}

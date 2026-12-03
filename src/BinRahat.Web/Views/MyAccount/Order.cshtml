@@ -1,0 +1,108 @@
+@using BinRahat.Web.Models.ViewModels.Orders
+@model OrderConfirmationViewModel
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><a href="/account/orders">Orders</a><span aria-hidden="true">/</span><span aria-current="page">@Model.OrderNumber</span></nav>
+        <h1 class="h-l reveal">Order @Model.OrderNumber</h1>
+        <hr class="rule" />
+        <div class="row ord-hero__tags reveal reveal-delay-1" style="justify-content:center">
+            <span class="tag tag--@Model.StatusTone">@Model.StatusText</span>
+            <span class="small muted">Placed @Model.PlacedAtText</span>
+        </div>
+    </div>
+</section>
+
+<div class="wrap ord-page">
+    <div class="ord-grid">
+        <div class="ord-main stack">
+            @if (Model.AwaitingVerification)
+            {
+                <div class="ord-notice ord-notice--warn ord-notice--big reveal" role="alert">
+                    <div>
+                        <h2 class="h-s">Please confirm your mobile number</h2>
+                        <p>Enter the code we texted to @Model.ShippingPhoneText to confirm this cash on delivery order.</p>
+                    </div>
+                    <a class="btn btn-primary" href="@Model.VerifyUrl">Enter my code</a>
+                </div>
+            }
+            else if (Model.AwaitingPayment)
+            {
+                <div class="ord-notice ord-notice--warn ord-notice--big reveal" role="alert">
+                    <div>
+                        <h2 class="h-s">Payment not received yet</h2>
+                        <p>Try paying with @Model.PaymentMethodText again, or pay in cash when it arrives.</p>
+                    </div>
+                    <div class="ord-notice__actions">
+                        <a class="btn btn-primary" href="@Model.PayUrl">Pay now</a>
+                        <form method="post" action="@Model.SwitchToCodUrl">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="method" value="0" />
+                            <button type="submit" class="btn btn-outline">Switch to cash on delivery</button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            <section class="panel ord-card reveal" aria-labelledby="ord-journey-title">
+                <h2 class="h-s ord-card__head" id="ord-journey-title">Order journey</h2>
+                @if (Model.IsClosed)
+                {
+                    <p class="ord-closed">This order was @Model.StatusText.ToLowerInvariant(). If you have any questions, please get in touch and we'll be glad to help.</p>
+                }
+                <partial name="~/Views/Order/_Timeline.cshtml" model="Model.Timeline" />
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-1" aria-labelledby="ord-items-title">
+                <h2 class="h-s ord-card__head" id="ord-items-title">Items <span class="muted small">(@Model.ItemCount)</span></h2>
+                <partial name="~/Views/Order/_Lines.cshtml" model="Model.Lines" />
+            </section>
+        </div>
+
+        <aside class="ord-side stack" aria-label="Order summary">
+            <section class="panel panel--cream ord-card reveal reveal-delay-1" aria-labelledby="ord-total-title">
+                <h2 class="h-s ord-card__head" id="ord-total-title">Summary</h2>
+                <dl class="ord-totals">
+                    <div><dt>Subtotal</dt><dd>@Model.SubtotalText</dd></div>
+                    @if (Model.HasDiscount)
+                    {
+                        <div class="ord-totals__save"><dt>Discount@(Model.DiscountCodeText is null ? "" : $" ({Model.DiscountCodeText})")</dt><dd>@Model.DiscountText</dd></div>
+                    }
+                    <div><dt>Delivery</dt><dd>@Model.ShippingText</dd></div>
+                    <div class="ord-totals__grand"><dt>Total</dt><dd>@Model.GrandTotalText</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-2" aria-labelledby="ord-payment-title">
+                <h2 class="h-s ord-card__head" id="ord-payment-title">Payment</h2>
+                <p class="ord-kv"><span class="lbl">Method</span> <span>@Model.PaymentMethodText</span></p>
+                <p class="ord-kv"><span class="lbl">Status</span> <span class="tag tag--@Model.PaymentStatusTone">@Model.PaymentStatusText</span></p>
+            </section>
+
+            <section class="panel ord-card reveal reveal-delay-2" aria-labelledby="ord-address-title">
+                <h2 class="h-s ord-card__head" id="ord-address-title">Delivery address</h2>
+                <address class="ord-address">
+                    <b>@Model.ShippingFullName</b>
+                    @foreach (var line in Model.AddressLines)
+                    {
+                        <span>@line</span>
+                    }
+                    <span>@Model.ShippingPhoneText</span>
+                </address>
+            </section>
+        </aside>
+    </div>
+
+    <div class="row ord-actions">
+        <a class="btn btn-outline" href="/account/orders">&larr; All my orders</a>
+        <a class="btn btn-primary" href="/shop">Continue shopping</a>
+    </div>
+</div>

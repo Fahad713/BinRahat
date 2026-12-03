@@ -65,6 +65,8 @@ public class CheckoutTests
         public Task<StoreInfoDto> GetStoreInfoAsync(CancellationToken ct = default) =>
             Task.FromResult(new StoreInfoDto { ShippingFlatFee = fee, ShippingFreeAbove = freeAbove });
         public Task SetValueAsync(string key, string? value, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<ServiceResult> SaveStoreSettingsAsync(BinRahat.Web.Models.DTOs.Settings.StoreSettingsEditDto dto, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> SaveAnnouncementAsync(string? text, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed class FakeAccounts : IAccountService
@@ -74,6 +76,11 @@ public class CheckoutTests
         public Task<ServiceResult<string>> RegisterCustomerAsync(RegisterDto dto, CancellationToken ct = default)
         { Registered = dto; return Task.FromResult(ServiceResult<string>.Success("new-user")); }
         public Task LogoutAsync() => Task.CompletedTask;
+        public Task<PasswordResetRequestResultDto> SendPasswordResetAsync(string email, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> ResetPasswordAsync(ResetPasswordDto dto, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ProfileDto?> GetProfileAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> UpdateProfileAsync(UpdateProfileDto dto, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> ChangePasswordAsync(ChangePasswordDto dto, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed class DevEnvironment : IHostEnvironment

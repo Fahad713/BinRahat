@@ -1,0 +1,23 @@
+@using BinRahat.Web.Models.ViewModels.Account
+@* Opening of every account page: the banner and the account menu. Used as a layout section host. *@
+@{
+    var current = ViewData["AccountSection"] as AccountSection? ?? AccountSection.Overview;
+    (string Href, string Label, AccountSection Section)[] links =
+    [
+        ("/account", "Overview", AccountSection.Overview),
+        ("/account/orders", "Orders", AccountSection.Orders),
+        ("/account/addresses", "Addresses", AccountSection.Addresses),
+        ("/account/wishlist", "Wishlist", AccountSection.Wishlist),
+        ("/account/profile", "Profile and password", AccountSection.Profile)
+    ];
+}
+<nav class="acc-nav" aria-label="Your account">
+    @foreach (var link in links)
+    {
+        <a class="@(link.Section == current ? "is-on" : null)" href="@link.Href" aria-current="@(link.Section == current ? "page" : null)">@link.Label</a>
+    }
+    <form method="post" action="/account/logout">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="acc-nav__out">Sign out</button>
+    </form>
+</nav>

@@ -31,6 +31,7 @@ public static class DbSeeder
             logger);
         await SeedSettingsAsync(context);
         await SeedCategoriesAsync(context);
+        await SeedAttributesAsync(context);
 
         // Sample products for trying the store (Development only, see appsettings.Development.json).
         if (provider.GetRequiredService<IConfiguration>().GetValue<bool>("Seed:SampleCatalog"))
@@ -102,6 +103,30 @@ public static class DbSeeder
 
         if (missing.Count == 0) return;
         context.StoreSettings.AddRange(missing);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Starting option presets for the product editor (edit them under Catalog → Attributes).</summary>
+    private static async Task SeedAttributesAsync(ApplicationDbContext context)
+    {
+        if (await context.CatalogAttributes.AnyAsync()) return;
+
+        var presets = new (string Name, (string Value, string? Hex)[] Values)[]
+        {
+            ("Size", [("XS", null), ("S", null), ("M", null), ("L", null), ("XL", null), ("XXL", null)]),
+            ("Colour", [("Black", "#1C1A18"), ("White", "#F7F4EF"), ("Navy", "#1F2A44"), ("Tan", "#B38F55"),
+                        ("Brown", "#6B4A2F"), ("Olive", "#5C6142"), ("Grey", "#8A8178"), ("Maroon", "#6E1F2B")]),
+            ("Shoe size", [("39", null), ("40", null), ("41", null), ("42", null), ("43", null), ("44", null), ("45", null)])
+        };
+
+        var sort = 0;
+        foreach (var (name, values) in presets)
+        {
+            var attribute = new CatalogAttribute { Name = name, SortOrder = sort++ };
+            for (var i = 0; i < values.Length; i++)
+                attribute.Values.Add(new CatalogAttributeValue { Value = values[i].Value, ColorHex = values[i].Hex, SortOrder = i });
+            context.CatalogAttributes.Add(attribute);
+        }
         await context.SaveChangesAsync();
     }
 

@@ -286,6 +286,56 @@ public class OrderService(
         };
     }
 
+    public async Task<PagedResultDto<OrderSummaryDto>> GetPageAsync(OrderAdminQueryDto query, CancellationToken ct = default)
+    {
+        query.Page = Math.Max(1, query.Page);
+        var (items, total) = await orders.GetAdminPageAsync(query, AdminPageSize, ct);
+        return new PagedResultDto<OrderSummaryDto>
+        {
+            Items = mapper.Map<List<OrderSummaryDto>>(items),
+            Page = query.Page,
+            PageSize = AdminPageSize,
+            TotalCount = total
+        };
+    }
+
+    public async Task<ServiceResult> MarkPaidAsync(int orderId, CancellationToken ct = default)
+    {
+        var order = await orders.GetByIdAsync(orderId, ct: ct);
+        if (order is null) return ServiceResult.Failure("Order not found.");
+        if (order.PaymentMethod != PaymentMethod.CashOnDelivery) return ServiceResult.Failure("Only cash on delivery orders are marked paid by hand. Online payments update themselves.");
+        if (order.PaymentStatus == PaymentStatus.Paid) return ServiceResult.Failure("This order is already paid.");
+        if (order.Status is OrderStatus.Cancelled or OrderStatus.Returned) return ServiceResult.Failure("This order is closed.");
+        if (order.Status == OrderStatus.Pending && !order.IsPhoneVerified) return ServiceResult.Failure("The customer hasn't confirmed this order with the text-message code yet.");
+
+        await orders.PatchAsync(order.Id, o => o.PaymentStatus = PaymentStatus.Paid, ct);
+        await history.PostAsync(new OrderStatusHistory
+        {
+            OrderId = order.Id,
+            Status = order.Status,
+            Note = $"Cash received: marked paid by {currentUser.AuditName}.",
+            CustomerNotified = false
+        }, ct);
+        logger.LogInformation("Order {OrderNumber} marked paid (cash on delivery)", order.OrderNumber);
+        return ServiceResult.Success();
+    }
+
+    public async Task<PagedResultDto<OrderSummaryDto>> GetMyOrdersAsync(int page, int pageSize = 10, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        if (!currentUser.IsAuthenticated || currentUser.UserId is not string userId)
+            return new PagedResultDto<OrderSummaryDto> { Page = page, PageSize = pageSize };
+
+        var (items, total) = await orders.GetForUserAsync(userId, page, pageSize, ct);
+        return new PagedResultDto<OrderSummaryDto>
+        {
+            Items = mapper.Map<List<OrderSummaryDto>>(items),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total
+        };
+    }
+
     public async Task<OrderDetailDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var order = await orders.GetByIdWithDetailsAsync(id, ct);

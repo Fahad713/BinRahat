@@ -1,0 +1,29 @@
+@model AnnouncementViewModel
+@{
+    ViewData["Title"] = "Announcement bar";
+    ViewData["Nav"] = "Announcement";
+}
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">Announcement bar</h1>
+        <p class="muted small adm-intro">The thin gold line at the very top of every page. Leave it empty to hide the bar.</p>
+    </div>
+</div>
+<div class="adm-card stack">
+    <span class="lbl">Preview</span>
+    <div class="announcement" data-announce-preview>@(string.IsNullOrWhiteSpace(Model.Text) ? "(hidden)" : Model.Text)</div>
+</div>
+<form class="adm-card af" method="post" action="/admin/announcement" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="field">
+        <label asp-for="Text"></label>
+        <input asp-for="Text" class="input" maxlength="160" oninput="document.querySelector('[data-announce-preview]').textContent = this.value || '(hidden)'" />
+        <span class="help">Up to 160 characters. Short works best on phones.</span>
+        <span asp-validation-for="Text" class="err"></span>
+    </div>
+    <div class="af-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

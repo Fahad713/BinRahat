@@ -1,0 +1,71 @@
+@model AccountDashboardViewModel
+@{
+    ViewData["Title"] = "My account";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <p class="eyebrow reveal">My account</p>
+        <h1 class="h-l reveal reveal-delay-1">Hello, @Model.FirstName</h1>
+        <hr class="rule" />
+        <p class="muted small reveal reveal-delay-2">Signed in as @Model.Email</p>
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main stack">
+        <div class="acc-tiles">
+            <a class="panel acc-tile reveal" href="/account/orders">
+                <span class="acc-tile__v">@Model.OrderCount</span>
+                <span class="lbl">Orders</span>
+            </a>
+            <a class="panel acc-tile reveal reveal-delay-1" href="/account/wishlist">
+                <span class="acc-tile__v">@Model.WishlistCount</span>
+                <span class="lbl">Saved items</span>
+            </a>
+            <a class="panel acc-tile reveal reveal-delay-2" href="/account/addresses">
+                <span class="acc-tile__v">@(Model.DefaultAddress is null ? "Add" : "1")</span>
+                <span class="lbl">@(Model.DefaultAddress is null ? "An address for faster checkout" : "Default address")</span>
+            </a>
+        </div>
+
+        <section class="panel acc-card reveal reveal-delay-1" aria-labelledby="acc-recent">
+            <div class="between acc-card__head">
+                <h2 class="h-s" id="acc-recent">Recent orders</h2>
+                @if (Model.OrderCount > 0) { <a class="link" href="/account/orders">See all</a> }
+            </div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <div class="acc-empty">
+                    <p class="muted">You haven't ordered anything yet.</p>
+                    <a class="btn btn-primary btn-sm" href="/shop">Start shopping</a>
+                </div>
+            }
+            else
+            {
+                <partial name="_OrderList" model="Model.RecentOrders" />
+            }
+        </section>
+
+        <section class="panel acc-card reveal reveal-delay-2" aria-labelledby="acc-address">
+            <div class="between acc-card__head">
+                <h2 class="h-s" id="acc-address">Default delivery address</h2>
+                <a class="link" href="/account/addresses">Manage</a>
+            </div>
+            @if (Model.DefaultAddress is null)
+            {
+                <p class="muted small">Save an address and checkout fills it in for you.</p>
+                <a class="btn btn-outline btn-sm" href="/account/addresses/new" style="align-self:flex-start">Add an address</a>
+            }
+            else
+            {
+                <partial name="_AddressCard" model="Model.DefaultAddress" />
+            }
+        </section>
+    </div>
+</div>

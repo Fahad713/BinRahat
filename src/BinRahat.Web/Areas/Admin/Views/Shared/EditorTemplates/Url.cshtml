@@ -1,0 +1,2 @@
+@model string
+@Html.TextBox("", ViewData.TemplateInfo.FormattedModelValue, new { @class = "input", type = "url", placeholder = ViewData.ModelMetadata.Placeholder ?? "https://", autocomplete = "off" })

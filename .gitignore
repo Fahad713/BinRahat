@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Claude Code local worktrees and settings
 .claude/
+
+# Admin image uploads (user content, not source)
+src/BinRahat.Web/wwwroot/uploads/

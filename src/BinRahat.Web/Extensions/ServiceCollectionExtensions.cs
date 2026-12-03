@@ -5,6 +5,12 @@ using BinRahat.Web.Models.Options;
 using BinRahat.Web.Repositories;
 using BinRahat.Web.Repositories.Interfaces;
 using BinRahat.Web.Services.Account;
+using BinRahat.Web.Services.Admin.Catalog;
+using BinRahat.Web.Services.Admin.Content;
+using BinRahat.Web.Services.Admin.Dashboard;
+using BinRahat.Web.Services.Admin.Marketing;
+using BinRahat.Web.Services.Admin.People;
+using BinRahat.Web.Services.Media;
 using BinRahat.Web.Services.Catalog;
 using BinRahat.Web.Services.Common;
 using BinRahat.Web.Services.Content;
@@ -63,6 +69,9 @@ public static class ServiceCollectionExtensions
             options.SlidingExpiration = true;
             options.ExpireTimeSpan = TimeSpan.FromDays(14);
         });
+
+        // Deactivating an account or changing a role takes effect within 5 minutes on every device.
+        services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
         return services;
     }
 
@@ -101,6 +110,7 @@ public static class ServiceCollectionExtensions
 
         // Business services
         services.AddScoped<IStoreSettingService, StoreSettingService>();
+        services.AddScoped<IIntegrationSettingsService, IntegrationSettingsService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ILayoutService, LayoutService>();
         services.AddScoped<INewsletterService, NewsletterService>();
@@ -110,6 +120,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<IWishlistService, WishlistService>();
+        services.AddScoped<IAddressService, AddressService>();
         services.AddScoped<IHomeContentService, HomeContentService>();
 
         // Email + SMS
@@ -136,6 +147,36 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderNotificationService, OrderNotificationService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddHostedService<UnconfirmedOrderCleanupService>();
+
+        return services;
+    }
+
+    /// <summary>Admin (phase 5): one service per table, image uploads and the store dashboard.</summary>
+    public static IServiceCollection AddAdminServices(this IServiceCollection services)
+    {
+        services.AddScoped<IMediaService, LocalMediaService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+
+        // Catalog
+        services.AddScoped<IBrandAdminService, BrandAdminService>();
+        services.AddScoped<ICatalogAttributeAdminService, CatalogAttributeAdminService>();
+        services.AddScoped<IProductAdminService, ProductAdminService>();
+
+        // Content
+        services.AddScoped<IHeroSlideAdminService, HeroSlideAdminService>();
+        services.AddScoped<ITestimonialAdminService, TestimonialAdminService>();
+        services.AddScoped<IBlogCategoryAdminService, BlogCategoryAdminService>();
+        services.AddScoped<IBlogPostAdminService, BlogPostAdminService>();
+        services.AddScoped<IContentPageAdminService, ContentPageAdminService>();
+        services.AddScoped<IFaqItemAdminService, FaqItemAdminService>();
+
+        // Marketing
+        services.AddScoped<IDiscountCodeAdminService, DiscountCodeAdminService>();
+        services.AddScoped<IReviewAdminService, ReviewAdminService>();
+
+        // People
+        services.AddScoped<ICustomerAdminService, CustomerAdminService>();
+        services.AddScoped<IStaffService, StaffService>();
 
         return services;
     }

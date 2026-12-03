@@ -12,6 +12,11 @@ public class AdminOrderQueryModel
     public int Page { get; set; } = 1;
     public OrderStatus? Status { get; set; }
     public string? Q { get; set; }
+    public PaymentMethod? Method { get; set; }
+    /// <summary>First day to include (Pakistan date).</summary>
+    public DateOnly? From { get; set; }
+    /// <summary>Last day to include (Pakistan date).</summary>
+    public DateOnly? To { get; set; }
 }
 
 /// <summary>The admin orders list.</summary>
@@ -26,6 +31,10 @@ public class AdminOrderListViewModel
 
     public OrderStatus? Status { get; set; }
     public string? Search { get; set; }
+    public PaymentMethod? Method { get; set; }
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
+    public List<SelectListItem> MethodOptions { get; set; } = [];
     public List<AdminOrderFilterViewModel> Filters { get; set; } = [];
     /// <summary>The list with the same status filter but no search.</summary>
     public string ClearSearchUrl { get; set; } = string.Empty;
@@ -73,6 +82,9 @@ public class AdminOrderDetailsViewModel
     public bool IsClosed { get; set; }
     public bool NeedsCode { get; set; }
     public bool HasAccount { get; set; }
+    public string? UserId { get; set; }
+    /// <summary>Cash on delivery, not cancelled and not yet marked paid.</summary>
+    public bool CanMarkPaid { get; set; }
 
     public string CustomerName { get; set; } = string.Empty;
     public string? Email { get; set; }
@@ -133,4 +145,19 @@ public class UpdateOrderStatusViewModel
     [StringLength(500, ErrorMessage = "Keep the note under 500 characters.")]
     [Display(Name = "Internal note")]
     public string? Note { get; set; }
+}
+
+/// <summary>The store details printed at the top of an invoice.</summary>
+public class InvoiceStoreViewModel
+{
+    public string StoreName { get; set; } = string.Empty;
+    public List<string> ContactLines { get; set; } = [];
+}
+
+/// <summary>A printable invoice / packing slip for one order.</summary>
+public class AdminInvoiceViewModel
+{
+    public AdminOrderDetailsViewModel Order { get; set; } = new();
+    public InvoiceStoreViewModel Store { get; set; } = new();
+    public string PrintedAtText { get; set; } = string.Empty;
 }

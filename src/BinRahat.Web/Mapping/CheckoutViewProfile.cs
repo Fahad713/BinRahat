@@ -1,3 +1,4 @@
+using BinRahat.Web.Models.DTOs.Address;
 using AutoMapper;
 using BinRahat.Web.Models.DTOs.Cart;
 using BinRahat.Web.Models.DTOs.Common;
@@ -42,6 +43,16 @@ public class CheckoutViewProfile : Profile
             .ForMember(d => d.Province, o => o.Ignore())
             .ForMember(d => d.PostalCode, o => o.Ignore())
             .ForMember(d => d.CustomerNote, o => o.Ignore());
+
+        // A signed-in customer's default address fills in the delivery part of the form.
+        CreateMap<AddressDto, CheckoutFormViewModel>(MemberList.None)
+            .ForMember(d => d.FullName, o => o.MapFrom(s => s.FullName))
+            .ForMember(d => d.Phone, o => o.MapFrom(s => PhoneNumberHelper.ToLocalDisplay(s.Phone)))
+            .ForMember(d => d.AddressLine1, o => o.MapFrom(s => s.AddressLine1))
+            .ForMember(d => d.AddressLine2, o => o.MapFrom(s => s.AddressLine2))
+            .ForMember(d => d.City, o => o.MapFrom(s => s.City))
+            .ForMember(d => d.Province, o => o.MapFrom(s => s.Province))
+            .ForMember(d => d.PostalCode, o => o.MapFrom(s => s.PostalCode));
 
         CreateMap<CheckoutSummaryDto, CheckoutPageViewModel>()
             .ForMember(d => d.Form, o => o.MapFrom(s => s))

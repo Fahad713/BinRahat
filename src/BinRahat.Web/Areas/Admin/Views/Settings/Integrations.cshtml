@@ -1,0 +1,65 @@
+@model IntegrationSettingsViewModel
+@{ ViewData["Title"] = Model.Title; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">@Model.Title</h1>
+        <p class="muted small adm-intro">@Model.Intro</p>
+    </div>
+</div>
+
+<form class="stack" method="post" action="/admin/settings/@Model.Section" novalidate autocomplete="off" style="gap:24px">
+    <div asp-validation-summary="ModelOnly"></div>
+    @foreach (var group in Model.Groups)
+    {
+        <section class="adm-card af" aria-label="@group.Name">
+            <h2 class="af-legend">@group.Name</h2>
+            <div class="af-grid">
+                @foreach (var f in group.Fields)
+                {
+                    var id = "set-" + f.Index;
+                    <div class="field @(f.Kind == IntegrationFieldKind.Toggle ? "af-bool" : null)">
+                        <input type="hidden" name="values[@f.Index].Key" value="@f.Key" />
+                        @switch (f.Kind)
+                        {
+                            case IntegrationFieldKind.Toggle:
+                                <label class="check af-check">
+                                    <input type="checkbox" id="@id" name="values[@f.Index].Value" value="true" checked="@f.IsOn" />
+                                    <span>@f.Label</span>
+                                </label>
+                                break;
+                            case IntegrationFieldKind.Choice:
+                                <label for="@id">@f.Label</label>
+                                <select class="input" id="@id" name="values[@f.Index].Value">
+                                    @foreach (var choice in f.Choices)
+                                    {
+                                        <option value="@choice" selected="@(choice == f.Value)">@choice</option>
+                                    }
+                                </select>
+                                break;
+                            case IntegrationFieldKind.Secret:
+                                <label for="@id">@f.Label</label>
+                                <input class="input" type="password" id="@id" name="values[@f.Index].Value" autocomplete="new-password"
+                                       placeholder="@(f.IsSet ? "Saved. Leave empty to keep it" : "Not set")" />
+                                if (f.IsSet) { <span class="af-secret-set">&#10003; A value is saved</span> }
+                                break;
+                            case IntegrationFieldKind.Number:
+                                <label for="@id">@f.Label</label>
+                                <input class="input af-num" type="number" min="1" max="65535" id="@id" name="values[@f.Index].Value" value="@f.Value" />
+                                break;
+                            default:
+                                <label for="@id">@f.Label</label>
+                                <input class="input" type="text" id="@id" name="values[@f.Index].Value" value="@f.Value" spellcheck="false" />
+                                break;
+                        }
+                        @if (!string.IsNullOrEmpty(f.Help)) { <span class="help">@f.Help</span> }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+    <div class="adm-card af-danger">
+        <p class="small muted af-audit">Passwords and keys are stored encrypted and never shown again. Values left empty fall back to the server's configuration file.</p>
+        <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+</form>

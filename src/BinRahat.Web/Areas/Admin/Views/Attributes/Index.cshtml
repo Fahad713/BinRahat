@@ -1,0 +1,37 @@
+@model AdminListViewModel<AttributeRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Attribute</th><th scope="col">Values</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Items)
+                {
+                    <tr class="@(a.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/attributes/@a.Id">@a.Name</a></td>
+                        <td>
+                            <div class="adm-tags">
+                                @foreach (var v in a.Values)
+                                {
+                                    <span class="chip">
+                                        @if (!string.IsNullOrEmpty(v.ColorHex)) { <span class="af-color__dot" style="width:14px;height:14px;background:@v.ColorHex" aria-hidden="true"></span> }
+                                        @v.Value
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                        <td class="adm-num">@a.SortOrder</td>
+                        <td><span class="tag @(a.IsActive ? "tag--ok" : "tag--mute")">@(a.IsActive ? "Active" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

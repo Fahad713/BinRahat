@@ -1,4 +1,7 @@
-﻿using BinRahat.Web.Data;
+using BinRahat.Web.Data;
+using BinRahat.Web.Models.DTOs.Customer;
+using BinRahat.Web.Models.DTOs.Dashboard;
+using BinRahat.Web.Models.DTOs.Order;
 using BinRahat.Web.Models.Entities.Sales;
 using BinRahat.Web.Models.Enums;
 using BinRahat.Web.Repositories.Interfaces;
@@ -76,14 +79,80 @@ public class OrderRepository(ApplicationDbContext context) : GenericRepository<O
         await Context.SaveChangesAsync(ct);
     }
 
-    public async Task<(IReadOnlyList<Order> Items, int TotalCount)> GetPageAsync(
-        int page, int pageSize, OrderStatus? status, string? search, CancellationToken ct = default)
+    public Task<(IReadOnlyList<Order> Items, int TotalCount)> GetPageAsync(
+        int page, int pageSize, OrderStatus? status, string? search, CancellationToken ct = default) =>
+        GetAdminPageAsync(new OrderAdminQueryDto { Page = page, Status = status, Search = search }, pageSize, ct);
+
+    /// <summary>Orders that count as sales: placed (code entered, paid or moved on by the store), not cancelled or returned.</summary>
+    public static readonly System.Linq.Expressions.Expression<Func<Order, bool>> CountsAsSale = o =>
+        o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned &&
+        (o.Status != OrderStatus.Pending || o.IsPhoneVerified || o.PaymentStatus == PaymentStatus.Paid);
+
+    public async Task<(decimal Revenue, int Orders)> GetSalesSinceAsync(DateTime fromUtc, CancellationToken ct = default)
     {
+        var query = Query().Where(CountsAsSale).Where(o => o.PlacedAt >= fromUtc);
+        var count = await query.CountAsync(ct);
+        var revenue = count == 0 ? 0 : await query.SumAsync(o => o.GrandTotal, ct);
+        return (revenue, count);
+    }
+
+    public async Task<IReadOnlyList<DailySalesDto>> GetDailySalesAsync(DateTime fromUtc, CancellationToken ct = default)
+    {
+        var rows = await Query().Where(CountsAsSale).Where(o => o.PlacedAt >= fromUtc)
+            .GroupBy(o => o.PlacedAt.AddHours(5).Date)
+            .Select(g => new { Day = g.Key, Revenue = g.Sum(o => o.GrandTotal), Orders = g.Count() })
+            .ToListAsync(ct);
+        return rows.Select(r => new DailySalesDto(DateOnly.FromDateTime(r.Day), r.Revenue, r.Orders)).ToList();
+    }
+
+    public async Task<IReadOnlyList<TopProductDto>> GetTopProductsAsync(DateTime fromUtc, int take, CancellationToken ct = default)
+    {
+        var counted = Query().Where(CountsAsSale).Where(o => o.PlacedAt >= fromUtc).Select(o => o.Id);
+        var rows = await Context.OrderItems.AsNoTracking()
+            .Where(i => i.IsActive && counted.Contains(i.OrderId))
+            .GroupBy(i => i.ProductName)
+            .Select(g => new { Name = g.Key, Quantity = g.Sum(i => i.Quantity), Revenue = g.Sum(i => i.LineTotal) })
+            .OrderByDescending(x => x.Quantity).ThenByDescending(x => x.Revenue)
+            .Take(take)
+            .ToListAsync(ct);
+        return rows.Select(r => new TopProductDto(r.Name, r.Quantity, r.Revenue)).ToList();
+    }
+
+    public async Task<Dictionary<string, CustomerOrderStats>> GetCustomerStatsAsync(IEnumerable<string> userIds, CancellationToken ct = default)
+    {
+        var ids = userIds.ToList();
+        var rows = await Query()
+            .Where(o => o.UserId != null && ids.Contains(o.UserId) && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned)
+            .GroupBy(o => o.UserId!)
+            .Select(g => new { g.Key, Count = g.Count(), Spent = g.Sum(o => o.GrandTotal) })
+            .ToListAsync(ct);
+        return rows.ToDictionary(r => r.Key, r => new CustomerOrderStats(r.Count, r.Spent));
+    }
+
+    public async Task<(IReadOnlyList<Order> Items, int TotalCount)> GetForUserAsync(string userId, int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = Query().Where(o => o.UserId == userId);
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .Include(o => o.Items.Where(i => i.IsActive))
+            .OrderByDescending(o => o.PlacedAt).ThenByDescending(o => o.Id)
+            .Skip((Math.Max(1, page) - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    public async Task<(IReadOnlyList<Order> Items, int TotalCount)> GetAdminPageAsync(OrderAdminQueryDto filter, int pageSize, CancellationToken ct = default)
+    {
+        var page = filter.Page;
         var query = Query();
-        if (status is not null) query = query.Where(o => o.Status == status);
-        if (!string.IsNullOrWhiteSpace(search))
+        if (filter.Status is not null) query = query.Where(o => o.Status == filter.Status);
+        if (filter.Method is not null) query = query.Where(o => o.PaymentMethod == filter.Method);
+        if (filter.FromUtc is DateTime from) query = query.Where(o => o.PlacedAt >= from);
+        if (filter.ToUtc is DateTime to) query = query.Where(o => o.PlacedAt < to);
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var term = search.Trim();
+            var term = filter.Search.Trim();
             query = query.Where(o => o.OrderNumber.Contains(term) || o.CustomerName.Contains(term) || o.Phone.Contains(term) || (o.Email != null && o.Email.Contains(term)));
         }
 

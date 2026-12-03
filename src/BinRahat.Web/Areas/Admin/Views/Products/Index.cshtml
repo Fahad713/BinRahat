@@ -1,0 +1,83 @@
+@model ProductListViewModel
+@{ ViewData["Title"] = "Products"; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">Products</h1>
+        <p class="muted small adm-count">@(Model.TotalCount == 0 ? "No products to show" : $"Showing {Model.FirstItem} to {Model.LastItem} of {Model.TotalCount}")</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="/admin/products/new">Add product</a>
+</div>
+
+<div class="adm-card adm-toolbar">
+    <nav class="adm-chips" aria-label="Filter products">
+        @foreach (var chip in Model.Filters)
+        {
+            <a class="chip @(chip.IsOn ? "is-on" : null)" href="@chip.Url" aria-current="@(chip.IsOn ? "page" : null)">@chip.Label</a>
+        }
+    </nav>
+    <form class="adm-search" method="get" action="/admin/products" role="search">
+        @if (Model.Filter != BinRahat.Web.Models.DTOs.Product.ProductAdminFilter.All)
+        {
+            <input type="hidden" name="filter" value="@Model.Filter" />
+        }
+        <label class="visually-hidden" for="pf-category">Category</label>
+        <select id="pf-category" name="category" class="input" asp-items="Model.CategoryOptions" onchange="this.form.submit()">
+            <option value="">All categories</option>
+        </select>
+        <label class="visually-hidden" for="pf-q">Search products</label>
+        <input id="pf-q" name="q" class="input" type="search" value="@Model.Search" placeholder="Name or SKU" maxlength="80" />
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Search) || Model.CategoryId is not null)
+        {
+            <a class="link small" href="/admin/products">Clear</a>
+        }
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="adm-card adm-empty">
+        <h2 class="h-m">No products here</h2>
+        <p class="muted">Try another filter, or add a product.</p>
+        <a class="btn btn-primary btn-sm" href="/admin/products/new">Add product</a>
+    </div>
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead>
+                <tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="adm-num">Price</th><th scope="col">Stock</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr class="@(p.IsActive ? null : "is-off")">
+                        <td>
+                            <div class="adm-cell">
+                                @if (p.ImageUrl is not null)
+                                {
+                                    <img class="adm-thumb adm-thumb--tall" src="@p.ImageUrl" alt="" loading="lazy" width="44" height="55" />
+                                }
+                                else
+                                {
+                                    <span class="adm-thumb adm-thumb--tall" aria-hidden="true"></span>
+                                }
+                                <span>
+                                    <a class="adm-name" href="/admin/products/@p.Id">@p.Name</a>
+                                    <small>@p.Sku@(p.BrandName is null ? "" : " · " + p.BrandName)@(p.IsFeatured ? " · Featured" : "")</small>
+                                </span>
+                            </div>
+                        </td>
+                        <td>@p.CategoryName</td>
+                        <td class="adm-num">@p.PriceText@if (p.WasText is not null) {<br /><s class="small muted">@p.WasText</s>}</td>
+                        <td class="adm-nowrap"><span class="tag tag--@p.StockTone">@p.StockText</span><br /><span class="small muted">@p.VariantCount variant@(p.VariantCount == 1 ? "" : "s")</span></td>
+                        <td><span class="tag tag--@p.StatusTone">@p.StatusText</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="~/Views/Shop/_Pager.cshtml" model="Model.Pager" />
+}

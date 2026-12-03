@@ -1,0 +1,62 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Common
+@model AdminFormPageViewModel
+@* Shared add / edit page. The fields come from the form view model (EditorTemplates/Object.cshtml). *@
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["UploadFolder"] = Model.UploadFolder;
+}
+
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="@Model.BackUrl" class="adm-back">&larr; Back to the list</a></p>
+        <h1 class="h-l">@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.Intro))
+        {
+            <p class="muted small adm-intro">@Model.Intro</p>
+        }
+    </div>
+    <div class="row">
+        @if (!Model.IsActive)
+        {
+            <span class="tag tag--err">Deactivated</span>
+        }
+        @if (!string.IsNullOrEmpty(Model.ViewUrl) && Model.IsActive)
+        {
+            <a class="btn btn-outline btn-sm" href="@Model.ViewUrl" target="_blank" rel="noopener">View on store</a>
+        }
+    </div>
+</div>
+
+<form class="adm-card af" method="post" action="@Model.ActionUrl" novalidate data-admin-form>
+    <div asp-validation-summary="ModelOnly"></div>
+    <partial name="_CrudFields" model="Model.Form" />
+    <div class="af-actions">
+        <button type="submit" class="btn btn-primary">@(Model.IsNew ? $"Add {Model.Singular.ToLowerInvariant()}" : "Save changes")</button>
+        <a class="link" href="@Model.BackUrl">Cancel</a>
+    </div>
+</form>
+
+@if (!Model.IsNew)
+{
+    <div class="adm-card af-danger">
+        <div>
+            <p class="small muted af-audit">@Model.AuditText</p>
+        </div>
+        @if (Model.IsActive)
+        {
+            <form method="post" action="@Model.BackUrl/@Model.Id/deactivate" data-confirm="Deactivate this @Model.Singular.ToLowerInvariant()? It disappears from the store but nothing is deleted, and you can restore it any time.">
+                <button type="submit" class="btn btn-outline btn-sm">Deactivate</button>
+            </form>
+        }
+        else
+        {
+            <form method="post" action="@Model.BackUrl/@Model.Id/restore">
+                <button type="submit" class="btn btn-primary btn-sm">Restore</button>
+            </form>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

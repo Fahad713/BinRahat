@@ -1,0 +1,5 @@
+@model decimal?
+@{
+    var value = Model is decimal d ? d.ToString(d == Math.Round(d) ? "0" : "0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
+}
+@Html.TextBox("", value, new { @class = "input af-num", type = "number", step = "0.01", min = "0", inputmode = "decimal", placeholder = ViewData.ModelMetadata.Placeholder })

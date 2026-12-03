@@ -3,21 +3,21 @@ using BinRahat.Web.Models.DTOs.Order;
 using BinRahat.Web.Models.ViewModels.Admin.Orders;
 using BinRahat.Web.Services.Common;
 using BinRahat.Web.Services.Interfaces;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BinRahat.Web.Areas.Admin.Controllers;
 
-/// <summary>Admin orders: the list, one order, and moving it along (Confirmed, Shipped and Delivered notify the customer).</summary>
-[Area("Admin")]
-[Authorize(Roles = AppRoles.Admin)]
+/// <summary>
+/// Admin orders: the list (status, payment, date and search filters), one order, moving it along
+/// (Confirmed, Shipped and Delivered notify the customer), marking cash on delivery paid, and the invoice.
+/// </summary>
 [Route("admin/orders")]
-public class OrdersController(IOrderService orderService, IMapper mapper) : Controller
+public class OrdersController(IOrderService orderService, IStoreSettingService storeSettings, TimeProvider clock, IMapper mapper) : AdminControllerBase
 {
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery] AdminOrderQueryModel query, CancellationToken ct)
     {
-        var page = await orderService.GetPageAsync(query.Page, query.Status, query.Q, ct);
+        var page = await orderService.GetPageAsync(mapper.Map<OrderAdminQueryDto>(query), ct);
         var model = mapper.Map<AdminOrderListViewModel>(page);
         mapper.Map(query, model);
         return View(model);
@@ -31,7 +31,6 @@ public class OrdersController(IOrderService orderService, IMapper mapper) : Cont
     }
 
     [HttpPost("details/{id:int}")]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Details(int id, [Bind(Prefix = "Form")] UpdateOrderStatusViewModel form, CancellationToken ct)
     {
         form.OrderId = id;
@@ -40,10 +39,10 @@ public class OrdersController(IOrderService orderService, IMapper mapper) : Cont
             var result = await orderService.UpdateStatusAsync(mapper.Map<UpdateOrderStatusDto>(form), ct);
             if (result.Succeeded)
             {
-                TempData["Toast"] = $"Order {result.Data?.OrderNumber} is now {OrderDisplay.Status(form.Status).ToLowerInvariant()}.";
+                Toast($"Order {result.Data?.OrderNumber} is now {OrderDisplay.Status(form.Status).ToLowerInvariant()}.");
                 return RedirectToAction(nameof(Details), new { id });
             }
-            foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
+            AddErrors(result);
         }
 
         var order = await orderService.GetByIdAsync(id, ct);
@@ -52,5 +51,27 @@ public class OrdersController(IOrderService orderService, IMapper mapper) : Cont
         var model = mapper.Map<AdminOrderDetailsViewModel>(order);
         model.Form = form;
         return View(model);
+    }
+
+    [HttpPost("details/{id:int}/mark-paid")]
+    public async Task<IActionResult> MarkPaid(int id, CancellationToken ct)
+    {
+        var result = await orderService.MarkPaidAsync(id, ct);
+        Toast(result.Succeeded ? "Marked as paid." : string.Join(" ", result.Errors));
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet("details/{id:int}/invoice")]
+    public async Task<IActionResult> Invoice(int id, CancellationToken ct)
+    {
+        var order = await orderService.GetByIdAsync(id, ct);
+        if (order is null) return NotFound();
+
+        return View(new AdminInvoiceViewModel
+        {
+            Order = mapper.Map<AdminOrderDetailsViewModel>(order),
+            Store = mapper.Map<InvoiceStoreViewModel>(await storeSettings.GetStoreInfoAsync(ct)),
+            PrintedAtText = DateDisplay.DateTimeText(clock.GetUtcNow().UtcDateTime)
+        });
     }
 }

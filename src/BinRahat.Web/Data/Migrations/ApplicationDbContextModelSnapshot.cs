@@ -81,6 +81,95 @@ namespace BinRahat.Web.Data.Migrations
                     b.ToTable("Brands");
                 });
 
+            modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.CatalogAttribute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("CatalogAttributes");
+                });
+
+            modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.CatalogAttributeValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CatalogAttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ColorHex")
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogAttributeId");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("CatalogAttributeValues");
+                });
+
             modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -1965,6 +2054,9 @@ namespace BinRahat.Web.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsSecret")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2122,6 +2214,17 @@ namespace BinRahat.Web.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.CatalogAttributeValue", b =>
+                {
+                    b.HasOne("BinRahat.Web.Models.Entities.Catalog.CatalogAttribute", "CatalogAttribute")
+                        .WithMany("Values")
+                        .HasForeignKey("CatalogAttributeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CatalogAttribute");
                 });
 
             modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.Category", b =>
@@ -2421,6 +2524,11 @@ namespace BinRahat.Web.Data.Migrations
             modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.Brand", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.CatalogAttribute", b =>
+                {
+                    b.Navigation("Values");
                 });
 
             modelBuilder.Entity("BinRahat.Web.Models.Entities.Catalog.Category", b =>

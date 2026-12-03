@@ -1,0 +1,90 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Orders
+@model AdminInvoiceViewModel
+@{
+    Layout = null;
+    var o = Model.Order;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Invoice @o.OrderNumber | @Model.Store.StoreName</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="inv-body">
+    <div class="inv-tools">
+        <a class="btn btn-outline btn-sm" href="/admin/orders/details/@o.Id">&larr; Back to the order</a>
+        <button type="button" class="btn btn-primary btn-sm" data-print>Print</button>
+    </div>
+
+    <article class="inv" aria-label="Invoice @o.OrderNumber">
+        <header class="inv-head">
+            <div>
+                <img src="~/images/brand/logo-full.png" alt="@Model.Store.StoreName" width="170" height="53" />
+                @foreach (var line in Model.Store.ContactLines)
+                {
+                    <p class="small muted" style="margin:2px 0 0">@line</p>
+                }
+            </div>
+            <div class="inv-title">
+                <h1>Invoice</h1>
+                <p class="small" style="margin:4px 0 0"><b>@o.OrderNumber</b></p>
+                <p class="small muted" style="margin:0">Placed @o.PlacedAtText</p>
+            </div>
+        </header>
+
+        <div class="inv-cols">
+            <section>
+                <h2>Deliver to</h2>
+                <p><b>@o.ShippingFullName</b></p>
+                @foreach (var line in o.AddressLines) { <p>@line</p> }
+                <p>@o.ShippingPhoneText</p>
+            </section>
+            <section>
+                <h2>Customer</h2>
+                <p>@o.CustomerName</p>
+                <p>@o.PhoneText</p>
+                @if (!string.IsNullOrWhiteSpace(o.Email)) { <p>@o.Email</p> }
+                <h2 style="margin-top:14px">Payment</h2>
+                <p>@o.PaymentMethodText: @o.PaymentStatusText</p>
+                @if (!string.IsNullOrWhiteSpace(o.TrackingNumber)) { <p>@o.CourierName @o.TrackingNumber</p> }
+            </section>
+        </div>
+
+        <table class="tbl">
+            <thead><tr><th scope="col">Item</th><th scope="col">SKU</th><th scope="col" class="adm-num">Price</th><th scope="col" class="adm-num">Qty</th><th scope="col" class="adm-num">Total</th></tr></thead>
+            <tbody>
+                @foreach (var line in o.Lines)
+                {
+                    <tr>
+                        <td>@line.ProductName@if (!string.IsNullOrWhiteSpace(line.VariantTitle)) {<br /><span class="small muted">@line.VariantTitle</span>}</td>
+                        <td class="small">@line.Sku</td>
+                        <td class="adm-num">@line.UnitPriceText</td>
+                        <td class="adm-num">@line.Quantity</td>
+                        <td class="adm-num">@line.LineTotalText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="inv-totals">
+            <div><span>Subtotal</span><span>@o.SubtotalText</span></div>
+            @if (o.HasDiscount) { <div><span>Discount@(o.DiscountCodeText is null ? "" : $" ({o.DiscountCodeText})")</span><span>@o.DiscountText</span></div> }
+            <div><span>Delivery</span><span>@o.ShippingText</span></div>
+            <div class="grand"><span>@(o.PaymentStatusText == "Paid" ? "Total paid" : "Total to pay")</span><span>@o.GrandTotalText</span></div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(o.CustomerNote))
+        {
+            <p class="small" style="margin-top:20px"><b>Customer note:</b> @o.CustomerNote</p>
+        }
+
+        <footer class="inv-foot">Thank you for shopping with @Model.Store.StoreName. Printed @Model.PrintedAtText.</footer>
+    </article>
+    <script>document.querySelector('[data-print]')?.addEventListener('click', () => window.print());</script>
+</body>
+</html>

@@ -12,4 +12,7 @@ public class StoreSetting : BaseEntity
     public string? Value { get; set; }
     public string Group { get; set; } = "General";
     public string? Description { get; set; }
+
+    /// <summary>Password or key: stored encrypted and never shown again in the admin.</summary>
+    public bool IsSecret { get; set; }
 }

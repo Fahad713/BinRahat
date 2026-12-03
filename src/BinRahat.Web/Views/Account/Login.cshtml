@@ -25,7 +25,10 @@
                 <input asp-for="Password" class="input" autocomplete="current-password" />
                 <span asp-validation-for="Password" class="err"></span>
             </div>
-            <label class="check"><input asp-for="RememberMe" /> Keep me signed in</label>
+            <div class="between auth__row">
+                <label class="check"><input asp-for="RememberMe" /> Keep me signed in</label>
+                <a class="link small" href="/account/forgot-password">Forgot password?</a>
+            </div>
 
             <button type="submit" class="btn btn-primary btn-block">Sign in</button>
         </form>

@@ -27,6 +27,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductVariantOptionValue> ProductVariantOptionValues => Set<ProductVariantOptionValue>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<CatalogAttribute> CatalogAttributes => Set<CatalogAttribute>();
+    public DbSet<CatalogAttributeValue> CatalogAttributeValues => Set<CatalogAttributeValue>();
 
     // Customers
     public DbSet<Address> Addresses => Set<Address>();

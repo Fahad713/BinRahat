@@ -61,6 +61,45 @@ public class AccountController(IAccountService accountService, IMapper mapper) :
         return RedirectToAction("Index", "Home");
     }
 
+    // ---------- Forgotten password ----------
+    [HttpGet("forgot-password")]
+    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+
+    [HttpPost("forgot-password")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var result = await accountService.SendPasswordResetAsync(model.Email, ct);
+        model.Sent = true;
+        model.DevelopmentLink = result.DevelopmentLink;
+        return View(model);
+    }
+
+    [HttpGet("reset-password")]
+    public IActionResult ResetPassword(string? email, string? token) =>
+        string.IsNullOrEmpty(email) || string.IsNullOrEmpty(token)
+            ? RedirectToAction(nameof(ForgotPassword))
+            : View(new ResetPasswordViewModel { Email = email, Token = token });
+
+    [HttpPost("reset-password")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model, CancellationToken ct)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await accountService.ResetPasswordAsync(mapper.Map<ResetPasswordDto>(model), ct);
+            if (result.Succeeded)
+            {
+                TempData["Toast"] = "Your password is changed. Sign in with the new one.";
+                return RedirectToAction(nameof(Login));
+            }
+            foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);
+        }
+        return View(model);
+    }
+
     [HttpGet("access-denied")]
     public IActionResult AccessDenied() => View();
 

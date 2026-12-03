@@ -38,6 +38,9 @@ public class ProductFilterDto
     public bool NewArrivalsOnly { get; set; }
     public bool FeaturedOnly { get; set; }
 
+    /// <summary>Only these products (e.g. the wishlist). Empty = no limit.</summary>
+    public List<int> ProductIds { get; set; } = [];
+
     /// <summary>Leave out this product (used for "related").</summary>
     public int? ExcludeProductId { get; set; }
 

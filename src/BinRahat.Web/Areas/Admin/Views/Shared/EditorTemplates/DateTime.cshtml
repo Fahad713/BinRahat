@@ -1,0 +1,3 @@
+@model DateTime?
+@* Times are typed and shown in Pakistan time; the service converts them to UTC. *@
+@Html.TextBox("", Model?.ToString("yyyy-MM-ddTHH:mm"), new { @class = "input", type = "datetime-local" })

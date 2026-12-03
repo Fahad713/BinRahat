@@ -30,6 +30,18 @@ public interface IGenericRepository<TEntity> where TEntity : BaseEntity
     /// <summary>A no-tracking query to build richer LINQ on (used inside entity repositories).</summary>
     IQueryable<TEntity> Query(bool includeInactive = false);
 
+    /// <summary>
+    /// One page for an admin list: every filter is applied (AND), then the order, newest first by default.
+    /// Entity repositories can override <c>ListQuery</c> to include what the list shows (e.g. a category name).
+    /// </summary>
+    Task<(IReadOnlyList<TEntity> Items, int TotalCount)> GetPageAsync(
+        int page,
+        int pageSize,
+        IEnumerable<Expression<Func<TEntity, bool>>>? filters = null,
+        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
+        bool includeInactive = true,
+        CancellationToken ct = default);
+
     // ---------- Post ----------
     /// <summary>Inserts a new row. Audit columns are filled automatically.</summary>
     Task<TEntity> PostAsync(TEntity entity, CancellationToken ct = default);

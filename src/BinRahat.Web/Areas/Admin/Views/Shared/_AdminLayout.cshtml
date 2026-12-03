@@ -1,35 +1,120 @@
+@using BinRahat.Web.Services.Common
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+    // A page can pick its menu item with ViewData["Nav"]; otherwise the controller name is used.
+    var current = ViewData["Nav"] as string ?? controller;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var isEditor = isAdmin || User.IsInRole(AppRoles.Manager);
+    var displayName = User.FindFirst(CurrentUserService.FullNameClaim)?.Value ?? User.Identity?.Name ?? "Staff";
+}
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent NavLink(string href, string label, string key, string current) =>
+        Html.Raw($"<a class=\"{(key == current ? "is-on" : "")}\" href=\"{href}\"{(key == current ? " aria-current=\"page\"" : "")}>{System.Net.WebUtility.HtmlEncode(label)}</a>");
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex" />
+    <meta name="robots" content="noindex, nofollow" />
     <title>@ViewData["Title"] | Bin Rahat admin</title>
     <link rel="icon" type="image/png" href="~/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@400;500&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
-<body>
+<body class="adm-body">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="adm-bar">
+        <button type="button" class="icon-btn adm-bar__burger" aria-controls="adm-side" aria-expanded="false" data-admin-menu>
+            <span class="visually-hidden">Menu</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+        <a href="/admin" class="adm-bar__logo"><img src="~/images/brand/logo-full.png" alt="Bin Rahat admin" width="120" height="38" /></a>
+    </header>
+
     <div class="adm">
-        <aside class="adm-side" aria-label="Admin menu">
-            <img src="~/images/brand/logo-full-light.png" alt="Bin Rahat" width="150" height="47" />
-            @{ var adminSection = ViewContext.RouteData.Values["controller"] as string; }
-            <a class="@(adminSection == "Dashboard" ? "is-on" : null)" href="/admin" aria-current="@(adminSection == "Dashboard" ? "page" : null)">Dashboard</a>
-            <span class="grp">Catalog</span>
-            <a class="is-soon" href="#" aria-disabled="true">Products (phase 5)</a>
-            <a class="is-soon" href="#" aria-disabled="true">Categories (phase 5)</a>
-            <span class="grp">Sales</span>
-            <a class="@(adminSection == "Orders" ? "is-on" : null)" href="/admin/orders" aria-current="@(adminSection == "Orders" ? "page" : null)">Orders</a>
-            <a class="is-soon" href="#" aria-disabled="true">Customers (phase 5)</a>
-            <span class="grp">Store</span>
-            <a href="/">View store</a>
+        <aside class="adm-side" id="adm-side" aria-label="Admin menu">
+            <a href="/admin" class="adm-side__logo"><img src="~/images/brand/logo-full-light.png" alt="Bin Rahat" width="150" height="47" /></a>
+            <nav class="adm-nav">
+                @NavLink("/admin", "Dashboard", "Dashboard", current)
+
+                <span class="grp">Sales</span>
+                @NavLink("/admin/orders", "Orders", "Orders", current)
+                @NavLink("/admin/customers", "Customers", "Customers", current)
+
+                @if (isEditor)
+                {
+                    <span class="grp">Catalog</span>
+                    @NavLink("/admin/products", "Products", "Products", current)
+                    @NavLink("/admin/categories", "Categories", "Categories", current)
+                    @NavLink("/admin/brands", "Brands", "Brands", current)
+                    @NavLink("/admin/attributes", "Attributes", "Attributes", current)
+                }
+
+                <span class="grp">Marketing</span>
+                @if (isEditor)
+                {
+                    @NavLink("/admin/discounts", "Discount codes", "Discounts", current)
+                    @NavLink("/admin/subscribers", "Subscribers", "Subscribers", current)
+                }
+                @NavLink("/admin/reviews", "Reviews", "Reviews", current)
+
+                @if (isEditor)
+                {
+                    <span class="grp">Content</span>
+                    @NavLink("/admin/slides", "Homepage slides", "Slides", current)
+                    @NavLink("/admin/testimonials", "Testimonials", "Testimonials", current)
+                    @NavLink("/admin/blog", "Blog posts", "Blog", current)
+                    @NavLink("/admin/blog-categories", "Blog categories", "BlogCategories", current)
+                    @NavLink("/admin/pages", "Pages", "Pages", current)
+                    @NavLink("/admin/faq", "FAQ", "Faq", current)
+                    @NavLink("/admin/announcement", "Announcement bar", "Announcement", current)
+                }
+
+                @if (isAdmin)
+                {
+                    <span class="grp">Settings</span>
+                    @NavLink("/admin/settings/store", "Store and shipping", "SettingsStore", current)
+                    @NavLink("/admin/settings/payments", "Payments", "SettingsPayments", current)
+                    @NavLink("/admin/settings/messages", "Email and SMS", "SettingsMessages", current)
+                    @NavLink("/admin/staff", "Staff and roles", "Staff", current)
+                }
+            </nav>
+
+            <div class="adm-side__me">
+                <span class="adm-side__name">@displayName</span>
+                @NavLink("/admin/my-password", "Change my password", "MyPassword", current)
+                <a href="/" target="_blank" rel="noopener">View store</a>
+                <form method="post" action="/account/logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="adm-side__out">Sign out</button>
+                </form>
+            </div>
         </aside>
-        <main class="adm-main" id="main">
+        <div class="adm-scrim" data-admin-scrim hidden></div>
+
+        <main class="adm-main" id="main" tabindex="-1">
             @RenderBody()
         </main>
     </div>
+
+    @if (TempData["Toast"] is string toast)
+    {
+        <div class="toast is-visible" role="status" data-toast>@toast</div>
+    }
+    else
+    {
+        <div class="toast" role="status" aria-live="polite" data-toast></div>
+    }
+
     <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

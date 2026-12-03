@@ -1,0 +1,52 @@
+@model AccountAddressesViewModel
+@{
+    ViewData["Title"] = "My addresses";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><span aria-current="page">Addresses</span></nav>
+        <h1 class="h-l reveal">My addresses</h1>
+        <hr class="rule" />
+        <p class="muted small reveal reveal-delay-1">Your default address is filled in at checkout.</p>
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main stack">
+        <div class="acc-addresses">
+            @foreach (var a in Model.Addresses)
+            {
+                <div class="panel acc-card acc-address-card reveal @(a.IsDefault ? "is-default" : null)">
+                    <partial name="_AddressCard" model="a" />
+                    <div class="acc-address-card__actions">
+                        <a class="link small" href="/account/addresses/@a.Id">Edit</a>
+                        @if (!a.IsDefault)
+                        {
+                            <form method="post" action="/account/addresses/@a.Id/default">
+                                @Html.AntiForgeryToken()
+                                <button class="link small" type="submit">Make default</button>
+                            </form>
+                        }
+                        <form method="post" action="/account/addresses/@a.Id/remove" onsubmit="return confirm('Remove this address?')">
+                            @Html.AntiForgeryToken()
+                            <button class="link small acc-remove" type="submit">Remove</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            @if (Model.CanAddMore)
+            {
+                <a class="panel acc-card acc-add reveal" href="/account/addresses/new">
+                    <span class="acc-add__plus" aria-hidden="true">+</span>
+                    <span>Add an address</span>
+                </a>
+            }
+        </div>
+    </div>
+</div>

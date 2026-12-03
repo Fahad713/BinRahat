@@ -17,4 +17,10 @@ public interface ICategoryService
     Task<ServiceResult<CategoryDto>> UpdateAsync(UpdateCategoryDto dto, CancellationToken ct = default);
     Task<ServiceResult<CategoryDto>> PatchAsync(int id, PatchCategoryDto dto, CancellationToken ct = default);
     Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Re-activates a deactivated category (its parent must be active).</summary>
+    Task<ServiceResult> RestoreAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Admin: every category (deactivated ones too) as a tree, parents followed by their children, with product counts.</summary>
+    Task<IReadOnlyList<CategoryAdminDto>> GetAdminTreeAsync(CancellationToken ct = default);
 }

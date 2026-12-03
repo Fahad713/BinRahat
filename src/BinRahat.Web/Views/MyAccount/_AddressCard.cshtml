@@ -1,0 +1,10 @@
+@model AddressCardViewModel
+<address class="acc-address">
+    <span class="acc-address__label">@Model.Label @if (Model.IsDefault) { <span class="tag tag--info">Default</span> }</span>
+    <b>@Model.FullName</b>
+    @foreach (var line in Model.Lines)
+    {
+        <span>@line</span>
+    }
+    <span>@Model.PhoneText</span>
+</address>

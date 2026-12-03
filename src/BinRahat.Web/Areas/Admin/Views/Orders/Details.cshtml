@@ -4,7 +4,6 @@
     ViewData["Title"] = $"Order {Model.OrderNumber}";
 }
 <link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
-<partial name="_OrdersToast" />
 
 <div class="adm-top">
     <div>
@@ -19,8 +18,19 @@
         {
             <span class="tag tag--warn">Needs code</span>
         }
+        <a class="btn btn-outline btn-sm" href="/admin/orders/details/@Model.Id/invoice" target="_blank" rel="noopener">Invoice</a>
     </div>
 </div>
+
+@if (Model.CanMarkPaid)
+{
+    <div class="adm-card ao-paid">
+        <p class="small" style="margin:0">Cash on delivery: once the courier hands over the cash, mark the order as paid. (Marking it delivered also does this.)</p>
+        <form method="post" action="/admin/orders/details/@Model.Id/mark-paid" data-confirm="Mark order @Model.OrderNumber as paid (@Model.GrandTotalText received)?">
+            <button type="submit" class="btn btn-primary btn-sm">Mark as paid</button>
+        </form>
+    </div>
+}
 
 <div class="ao-grid">
     <div class="ao-col">
@@ -140,7 +150,7 @@
         <section class="adm-card stack" aria-labelledby="ao-customer">
             <h2 class="h-s" id="ao-customer">Customer</h2>
             <dl class="ao-dl">
-                <div><dt>Name</dt><dd>@Model.CustomerName @if (Model.HasAccount){<span class="tag tag--mute">Has account</span>}else{<span class="tag tag--mute">Guest</span>}</dd></div>
+                <div><dt>Name</dt><dd>@Model.CustomerName @if (Model.HasAccount){<a class="tag tag--info" href="/admin/customers/@Model.UserId">Customer account</a>}else{<span class="tag tag--mute">Guest</span>}</dd></div>
                 <div><dt>Phone</dt><dd><a href="@Model.PhoneHref">@Model.PhoneText</a></dd></div>
                 @if (!string.IsNullOrWhiteSpace(Model.Email))
                 {

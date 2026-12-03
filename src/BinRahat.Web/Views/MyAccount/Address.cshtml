@@ -1,0 +1,81 @@
+@model AddressEditPageViewModel
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "Add an address" : "Edit address";
+    ViewData["NoIndex"] = true;
+    var action = isNew ? "/account/addresses/new" : $"/account/addresses/{Model.Id}";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><a href="/account/addresses">Addresses</a><span aria-hidden="true">/</span><span aria-current="page">@(isNew ? "New" : "Edit")</span></nav>
+        <h1 class="h-l reveal">@ViewData["Title"]</h1>
+        <hr class="rule" />
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main">
+        <form class="panel acc-card acc-form reveal" method="post" action="@action" novalidate>
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="acc-form__grid">
+                <div class="field">
+                    <label asp-for="Form.FullName"></label>
+                    <input asp-for="Form.FullName" class="input" autocomplete="name" />
+                    <span asp-validation-for="Form.FullName" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.Phone"></label>
+                    <input asp-for="Form.Phone" class="input" type="tel" inputmode="tel" autocomplete="tel" />
+                    <span asp-validation-for="Form.Phone" class="err"></span>
+                </div>
+                <div class="field acc-form__wide">
+                    <label asp-for="Form.AddressLine1"></label>
+                    <input asp-for="Form.AddressLine1" class="input" autocomplete="address-line1" />
+                    <span asp-validation-for="Form.AddressLine1" class="err"></span>
+                </div>
+                <div class="field acc-form__wide">
+                    <label asp-for="Form.AddressLine2"></label>
+                    <input asp-for="Form.AddressLine2" class="input" autocomplete="address-line2" />
+                    <span asp-validation-for="Form.AddressLine2" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.City"></label>
+                    <input asp-for="Form.City" class="input" autocomplete="address-level2" />
+                    <span asp-validation-for="Form.City" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.Province"></label>
+                    <select asp-for="Form.Province" class="input" autocomplete="address-level1">
+                        <option value="">Choose…</option>
+                        @foreach (var p in Model.Provinces)
+                        {
+                            <option value="@p" selected="@(p == Model.Form.Province)">@p</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.PostalCode"></label>
+                    <input asp-for="Form.PostalCode" class="input" inputmode="numeric" autocomplete="postal-code" />
+                </div>
+                <div class="field">
+                    <label asp-for="Form.Label"></label>
+                    <input asp-for="Form.Label" class="input" />
+                </div>
+                <label class="check acc-form__wide"><input asp-for="Form.IsDefault" /> @Html.DisplayNameFor(m => m.Form.IsDefault)</label>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save address</button>
+                <a class="link" href="/account/addresses">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

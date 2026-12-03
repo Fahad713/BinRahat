@@ -1,0 +1,28 @@
+@model AdminListViewModel<TestimonialRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Customer</th><th scope="col">Quote</th><th scope="col">Stars</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Items)
+                {
+                    <tr class="@(t.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/testimonials/@t.Id">@t.CustomerName</a><br /><span class="small muted">@t.Location</span></td>
+                        <td><p class="adm-quote">@t.Quote</p></td>
+                        <td><span class="adm-stars" aria-label="@t.Stars.Count(c => c == '★') stars">@t.Stars</span></td>
+                        <td class="adm-num">@t.SortOrder</td>
+                        <td><span class="tag @(t.IsActive ? "tag--ok" : "tag--mute")">@(t.IsActive ? "Showing" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

@@ -10,4 +10,7 @@ public interface ICategoryRepository : IGenericRepository<Category>
     Task<Category?> GetBySlugAsync(string slug, CancellationToken ct = default);
 
     Task<bool> SlugExistsAsync(string slug, int? excludeId = null, CancellationToken ct = default);
+
+    /// <summary>How many active products each category holds (category id → count).</summary>
+    Task<Dictionary<int, int>> GetProductCountsAsync(CancellationToken ct = default);
 }

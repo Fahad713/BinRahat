@@ -1,0 +1,32 @@
+@model AdminListViewModel<SlideRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Slide</th><th scope="col">Button goes to</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Items)
+                {
+                    <tr class="@(s.IsActive ? null : "is-off")">
+                        <td>
+                            <div class="adm-cell">
+                                <img class="adm-thumb adm-thumb--wide" src="@s.ImageUrl" alt="" loading="lazy" width="84" height="48" />
+                                <span><a class="adm-name" href="/admin/slides/@s.Id">@s.Heading</a><small>@s.Eyebrow</small></span>
+                            </div>
+                        </td>
+                        <td class="small">@s.ButtonUrl</td>
+                        <td class="adm-num">@s.SortOrder</td>
+                        <td><span class="tag @(s.IsActive ? "tag--ok" : "tag--mute")">@(s.IsActive ? "Showing" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

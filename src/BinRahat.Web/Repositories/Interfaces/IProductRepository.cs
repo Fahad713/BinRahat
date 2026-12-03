@@ -22,4 +22,29 @@ public interface IProductRepository : IGenericRepository<Product>
 
     /// <summary>Recalculates AverageRating and ReviewCount from the approved reviews.</summary>
     Task UpdateRatingAsync(int productId, CancellationToken ct = default);
+
+    // ---------- Admin ----------
+    /// <summary>Admin list (deactivated products too, by filter), newest first, with category, brand, main photo and variants.</summary>
+    Task<(IReadOnlyList<Product> Items, int TotalCount)> GetAdminPageAsync(ProductAdminQueryDto query, CancellationToken ct = default);
+
+    /// <summary>A product for the editor (read only): category, active photos, options and every variant.</summary>
+    Task<Product?> GetForAdminAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
+    /// A tracked product with all its options, values, variants, variant links and photos (deactivated ones too),
+    /// for the service to change and then <see cref="SaveAsync"/>.
+    /// </summary>
+    Task<Product?> GetTrackedForEditAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Saves the changes made to a product loaded with <see cref="GetTrackedForEditAsync"/>.</summary>
+    Task SaveAsync(CancellationToken ct = default);
+
+    Task<bool> SlugExistsAsync(string slug, int? excludeId = null, CancellationToken ct = default);
+    Task<bool> SkuExistsAsync(string sku, int? excludeId = null, CancellationToken ct = default);
+
+    /// <summary>Which of these variant SKUs are already used by variants other than <paramref name="excludeVariantIds"/>.</summary>
+    Task<HashSet<string>> GetVariantSkusInUseAsync(IEnumerable<string> skus, IEnumerable<int> excludeVariantIds, CancellationToken ct = default);
+
+    /// <summary>Every variant SKU that starts with this prefix (to pick new unique ones).</summary>
+    Task<HashSet<string>> GetVariantSkusStartingWithAsync(string prefix, CancellationToken ct = default);
 }
