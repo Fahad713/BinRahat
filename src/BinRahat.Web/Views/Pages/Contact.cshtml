@@ -1,0 +1,105 @@
+@model ContactPageViewModel
+@{
+    ViewData["Title"] = "Contact us";
+    ViewData["Description"] = "Get in touch with Bin Rahat about an order, sizing or anything else. Call, WhatsApp, email or send us a message.";
+    ViewData["Canonical"] = "/contact";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/content.css" asp-append-version="true" />
+}
+
+<section class="banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Contact</span></nav>
+        <h1 class="h-l reveal">Contact us</h1>
+        <hr class="rule" />
+        <p class="muted reveal reveal-delay-1" style="max-width:520px;margin:14px auto 0">Questions about an order, a size or a gift? We're happy to help.</p>
+    </div>
+</section>
+
+<div class="wrap contact-page">
+    <aside class="contact-ways reveal">
+        @if (Model.WhatsAppUrl is not null)
+        {
+            <a class="contact-way" href="@Model.WhatsAppUrl" target="_blank" rel="noopener">
+                <partial name="_Icons" model='"whatsapp"' />
+                <span><span class="lbl">WhatsApp</span><br />Chat with us</span>
+            </a>
+        }
+        @if (Model.Phone is not null)
+        {
+            <a class="contact-way" href="@Model.PhoneHref">
+                <partial name="_Icons" model='"phone"' />
+                <span><span class="lbl">Call</span><br />@Model.Phone</span>
+            </a>
+        }
+        @if (Model.Email is not null)
+        {
+            <a class="contact-way" href="mailto:@Model.Email">
+                <partial name="_Icons" model='"mail"' />
+                <span><span class="lbl">Email</span><br />@Model.Email</span>
+            </a>
+        }
+        @if (Model.City is not null)
+        {
+            <div class="contact-way">
+                <partial name="_Icons" model='"pin"' />
+                <span><span class="lbl">Based in</span><br />@Model.City, Pakistan</span>
+            </div>
+        }
+        <p class="small muted contact-hours">Monday to Saturday, 10 am to 7 pm. Order questions? Have your order number ready, or <a class="link" href="/track-order">track your order</a>.</p>
+    </aside>
+
+    <div class="panel contact-form reveal reveal-delay-1">
+        @if (Model.Sent)
+        {
+            <div class="contact-sent" role="status">
+                <span class="contact-sent__mark" aria-hidden="true">&#10003;</span>
+                <h2 class="h-m">Thank you, we've got your message</h2>
+                <p class="muted">We'll reply by email, usually within one working day.</p>
+                <a class="btn btn-outline" href="/shop">Back to the shop</a>
+            </div>
+        }
+        else
+        {
+            <h2 class="h-m">Send us a message</h2>
+            <form class="stack" method="post" action="/contact" novalidate>
+                <div asp-validation-summary="ModelOnly"></div>
+                <div class="contact-form__grid">
+                    <div class="field">
+                        <label asp-for="Form.Name"></label>
+                        <input asp-for="Form.Name" class="input" autocomplete="name" />
+                        <span asp-validation-for="Form.Name" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Email"></label>
+                        <input asp-for="Form.Email" class="input" autocomplete="email" />
+                        <span asp-validation-for="Form.Email" class="err"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Phone"></label>
+                        <input asp-for="Form.Phone" class="input" type="tel" inputmode="tel" autocomplete="tel" />
+                    </div>
+                    <div class="field">
+                        <label asp-for="Form.Subject"></label>
+                        <input asp-for="Form.Subject" class="input" />
+                    </div>
+                    <div class="field contact-form__wide">
+                        <label asp-for="Form.Message"></label>
+                        <textarea asp-for="Form.Message" class="input" rows="6"></textarea>
+                        <span asp-validation-for="Form.Message" class="err"></span>
+                    </div>
+                    <div class="contact-form__trap" aria-hidden="true">
+                        <label for="Form_Website">Leave this empty</label>
+                        <input id="Form_Website" name="Form.Website" tabindex="-1" autocomplete="off" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Send message</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

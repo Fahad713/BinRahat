@@ -268,3 +268,19 @@ public class FaqRowViewModel
     public int SortOrder { get; set; }
     public bool IsActive { get; set; }
 }
+
+// ---------- Contact messages ----------
+public class MessageRowViewModel
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? Subject { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public string DateText { get; set; } = string.Empty;
+    public bool IsRead { get; set; }
+    public bool IsActive { get; set; }
+    /// <summary>mailto: link with the subject filled in.</summary>
+    public string ReplyHref { get; set; } = string.Empty;
+}

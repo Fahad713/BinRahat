@@ -7,7 +7,7 @@
     ViewData["Canonical"] = "/";
     if (Model.Slides.Count > 0) ViewData["OgImage"] = Model.Slides[0].ImageUrl;
 
-    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var origin = Site.Origin;
     var jsonLd = JsonSerializer.Serialize(new object[]
     {
         new Dictionary<string, object>

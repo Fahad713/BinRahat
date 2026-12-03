@@ -12,7 +12,7 @@
     var f = Model.Facets;
     var hasPriceRange = f.PriceMax > f.PriceMin;
     var activeCount = Model.ActiveFilters.Count;
-    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var origin = Site.Origin;
 
     var breadcrumbLd = new Dictionary<string, object>
     {
@@ -89,7 +89,7 @@
                 @foreach (var tile in Model.CategoryTiles)
                 {
                     <a class="shop-tile" href="@tile.Url">
-                        <img class="shop-tile__img" src="@tile.ImageUrl" alt="" width="600" height="800" decoding="async" />
+                        <img class="shop-tile__img" src="@tile.ImageUrl" alt="" width="600" height="800" loading="lazy" decoding="async" />
                         <span class="shop-tile__label">@tile.Name</span>
                     </a>
                 }

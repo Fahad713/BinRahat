@@ -95,3 +95,9 @@ These can also be entered in the admin under **Settings → Payments** and **Set
 `/admin` is for staff. Roles: **Admin** (everything, including settings and staff), **Manager** (catalog, orders, customers, marketing, content) and **Support** (orders, customers, review approval). Add staff under **Staff and roles**.
 
 Simple tables (brands, attributes, slides, testimonials, blog, pages, FAQ, discount codes) share `CrudService` / `CrudControllerBase`: each table only adds its rules and a list view; the add/edit form is drawn from the form view model's attributes (`Areas/Admin/Views/Shared/EditorTemplates/Object.cshtml`). Uploaded images go to `wwwroot/uploads` (not in git).
+
+## Content, SEO and speed (phase 6)
+
+- **Pages**: About (`/about`), policies (`/pages/shipping`, `/pages/returns`, `/pages/privacy`, `/pages/terms`), FAQ (`/faq`), Contact (`/contact`, messages land in **Admin → Messages**) and the Journal (`/journal`). Starter text is added on first start only where a page is missing; edit everything in the admin. Contact details and social links start as placeholders (Settings → Store and shipping): replace them before going live.
+- **SEO**: set `Site:BaseUrl` to the live domain (e.g. `https://binrahat.pk`). It is used for canonical links, Open Graph, structured data (Organization, WebSite, Product, BlogPosting, FAQPage, breadcrumbs), `/sitemap.xml` and `/robots.txt`. `Site:AllowIndexing=false` keeps a staging copy out of search engines.
+- **Images**: uploads are turned upright, shrunk to 2000 px at most and saved as WebP (SkiaSharp), usually several times smaller. On a Linux server also add the `SkiaSharp.NativeAssets.Linux.NoDependencies` package.

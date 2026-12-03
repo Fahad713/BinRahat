@@ -1,0 +1,56 @@
+@model FaqPageViewModel
+@{
+    ViewData["Title"] = "Frequently asked questions";
+    ViewData["Description"] = "Answers about delivery, cash on delivery, returns, sizes and payments at Bin Rahat.";
+    ViewData["Canonical"] = "/faq";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/content.css" asp-append-version="true" />
+    @if (Model.Groups.Count > 0)
+    {
+        <script type="application/ld+json">@Html.Raw(ContentStructuredData.Faq(Model))</script>
+    }
+}
+
+<section class="banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">FAQ</span></nav>
+        <h1 class="h-l reveal">Questions, answered</h1>
+        <hr class="rule" />
+        <p class="muted reveal reveal-delay-1" style="max-width:520px;margin:14px auto 0">Delivery, payment, returns and sizing. Can't find what you need? <a class="link" href="/contact">Ask us</a>.</p>
+    </div>
+</section>
+
+<div class="wrap faq-page">
+    @if (Model.Groups.Count > 1)
+    {
+        <nav class="faq-jump" aria-label="Topics">
+            @foreach (var group in Model.Groups)
+            {
+                <a class="chip" href="#@group.Anchor">@group.Name</a>
+            }
+        </nav>
+    }
+
+    @if (Model.Groups.Count == 0)
+    {
+        <p class="muted" style="text-align:center">Questions will appear here soon.</p>
+    }
+
+    @foreach (var group in Model.Groups)
+    {
+        <section class="faq-group reveal-on-scroll" id="@group.Anchor" aria-labelledby="faq-@group.Anchor">
+            <h2 class="h-m faq-group__title" id="faq-@group.Anchor">@group.Name</h2>
+            @foreach (var item in group.Items)
+            {
+                <details class="faq-item">
+                    <summary>
+                        <span>@item.Question</span>
+                        <span class="faq-item__sign" aria-hidden="true"></span>
+                    </summary>
+                    <div class="faq-item__answer prose">@Html.Raw(item.AnswerHtml)</div>
+                </details>
+            }
+        </section>
+    }
+</div>

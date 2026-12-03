@@ -1,15 +1,20 @@
 using BinRahat.Web.Models.DTOs.Common;
 using BinRahat.Web.Services.Interfaces;
+using SkiaSharp;
 
 namespace BinRahat.Web.Services.Media;
 
 /// <summary>
-/// Stores uploads on the web server's disk: wwwroot/uploads/{folder}/{yyyy-MM}/{random}.{ext}.
-/// The file type is checked from its first bytes, not its name, so only real images are kept.
+/// Stores uploads on the web server's disk: wwwroot/uploads/{folder}/{yyyy-MM}/{random}.webp.
+/// The file type is checked from its first bytes, not its name, so only real images are kept. Photos are
+/// shrunk to at most <see cref="MaxSide"/> pixels on the long side and saved as WebP, which is usually
+/// 3 to 10 times smaller than a phone's JPEG, so pages load fast. GIFs are kept as they are (animation).
 /// </summary>
 public class LocalMediaService(IWebHostEnvironment environment, ILogger<LocalMediaService> logger) : IMediaService
 {
     public const long MaxBytes = 5 * 1024 * 1024;
+    public const int MaxSide = 2000;
+    public const int WebpQuality = 82;
     private static readonly string[] Folders = ["products", "categories", "brands", "slides", "testimonials", "blog", "content"];
 
     public async Task<ServiceResult<string>> SaveImageAsync(Stream content, string fileName, long length, string folder, CancellationToken ct = default)
@@ -19,26 +24,70 @@ public class LocalMediaService(IWebHostEnvironment environment, ILogger<LocalMed
 
         folder = Folders.Contains(folder) ? folder : "content";
 
-        var header = new byte[12];
-        var read = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
-        var extension = DetectExtension(header.AsSpan(0, read));
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var extension = DetectExtension(bytes);
         if (extension is null) return ServiceResult<string>.Failure("Upload a JPG, PNG, WebP or GIF image.");
 
+        var output = extension == ".gif" ? bytes : Optimise(bytes);
+        if (output is null) return ServiceResult<string>.Failure("This image could not be read. Try saving it again as JPG or PNG.");
+        if (extension != ".gif") extension = ".webp";
+
         var month = DateTime.UtcNow.ToString("yyyy-MM");
-        var relativeDir = Path.Combine("uploads", folder, month);
-        var absoluteDir = Path.Combine(environment.WebRootPath, relativeDir);
+        var absoluteDir = Path.Combine(environment.WebRootPath, "uploads", folder, month);
         Directory.CreateDirectory(absoluteDir);
 
         var name = $"{Guid.NewGuid():N}{extension}";
-        var path = Path.Combine(absoluteDir, name);
-        await using (var file = File.Create(path))
-        {
-            await file.WriteAsync(header.AsMemory(0, read), ct);
-            await content.CopyToAsync(file, ct);
-        }
+        await File.WriteAllBytesAsync(Path.Combine(absoluteDir, name), output, ct);
 
-        logger.LogInformation("Saved upload {Original} as {Path}", Path.GetFileName(fileName), path);
+        logger.LogInformation("Saved upload {Original} ({Before} KB) as {Name} ({After} KB)",
+            Path.GetFileName(fileName), bytes.Length / 1024, name, output.Length / 1024);
         return ServiceResult<string>.Success($"/uploads/{folder}/{month}/{name}");
+    }
+
+    /// <summary>Turns the photo upright, shrinks it if needed and encodes it as WebP. Null when it can't be decoded.</summary>
+    public static byte[]? Optimise(byte[] bytes)
+    {
+        using var codec = SKCodec.Create(new SKMemoryStream(bytes));
+        if (codec is null) return null;
+
+        using var decoded = SKBitmap.Decode(codec);
+        if (decoded is null) return null;
+
+        using var upright = ApplyOrientation(decoded, codec.EncodedOrigin);
+        var bitmap = upright ?? decoded;
+
+        var scale = Math.Min(1.0, (double)MaxSide / Math.Max(bitmap.Width, bitmap.Height));
+        using var resized = scale < 1.0
+            ? bitmap.Resize(new SKImageInfo((int)Math.Round(bitmap.Width * scale), (int)Math.Round(bitmap.Height * scale)), new SKSamplingOptions(SKCubicResampler.Mitchell))
+            : null;
+
+        using var image = SKImage.FromBitmap(resized ?? bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Webp, WebpQuality);
+        return data?.ToArray();
+    }
+
+    /// <summary>Phone photos are often stored sideways with an orientation flag; this draws them the right way up.</summary>
+    private static SKBitmap? ApplyOrientation(SKBitmap source, SKEncodedOrigin origin)
+    {
+        if (origin is SKEncodedOrigin.TopLeft or SKEncodedOrigin.Default) return null;
+
+        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var result = new SKBitmap(swap ? source.Height : source.Width, swap ? source.Width : source.Height);
+        using var canvas = new SKCanvas(result);
+        switch (origin)
+        {
+            case SKEncodedOrigin.TopRight: canvas.Scale(-1, 1, result.Width / 2f, 0); break;
+            case SKEncodedOrigin.BottomRight: canvas.RotateDegrees(180, result.Width / 2f, result.Height / 2f); break;
+            case SKEncodedOrigin.BottomLeft: canvas.Scale(1, -1, 0, result.Height / 2f); break;
+            case SKEncodedOrigin.RightTop: canvas.Translate(result.Width, 0); canvas.RotateDegrees(90); break;
+            case SKEncodedOrigin.LeftBottom: canvas.Translate(0, result.Height); canvas.RotateDegrees(270); break;
+            case SKEncodedOrigin.LeftTop: canvas.Scale(-1, 1); canvas.RotateDegrees(90); break;
+            case SKEncodedOrigin.RightBottom: canvas.Translate(result.Width, result.Height); canvas.Scale(-1, 1); canvas.RotateDegrees(270); break;
+        }
+        canvas.DrawBitmap(source, 0, 0);
+        return result;
     }
 
     /// <summary>Recognises the image formats browsers show, by their magic numbers.</summary>

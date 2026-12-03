@@ -1,0 +1,67 @@
+@model JournalPostViewModel
+@inject BinRahat.Web.Services.Interfaces.IStoreSettingService StoreSettings
+@{
+    ViewData["Title"] = Model.MetaTitle ?? Model.Title;
+    ViewData["Description"] = Model.MetaDescription;
+    ViewData["Canonical"] = Model.Url;
+    ViewData["OgType"] = "article";
+    if (Model.CoverImageUrl is not null) ViewData["OgImage"] = Model.CoverImageUrl;
+    var storeName = (await StoreSettings.GetStoreInfoAsync()).StoreName;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/content.css" asp-append-version="true" />
+    <meta property="article:published_time" content="@Model.DateIso" />
+    <script type="application/ld+json">@Html.Raw(ContentStructuredData.Article(Model, Site.Absolute, storeName))</script>
+    <script type="application/ld+json">@Html.Raw(ContentStructuredData.Breadcrumbs(Site.Absolute, ("Home", "/"), ("Journal", "/journal"), (Model.Title, Model.Url)))</script>
+}
+
+<article class="post">
+    <header class="post-head wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/journal">Journal</a></nav>
+        @if (Model.CategoryUrl is not null)
+        {
+            <a class="eyebrow post-head__cat" href="@Model.CategoryUrl">@Model.CategoryName</a>
+        }
+        <h1 class="h-xl post-head__title reveal">@Model.Title</h1>
+        <p class="journal-meta reveal reveal-delay-1">
+            @if (Model.AuthorName is not null) { <span>By @Model.AuthorName · </span> }
+            <time datetime="@Model.DateIso">@Model.DateText</time> · @Model.ReadingText
+        </p>
+    </header>
+
+    @if (Model.CoverImageUrl is not null)
+    {
+        <figure class="post-cover reveal reveal-delay-1">
+            <img src="@Model.CoverImageUrl" alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+        </figure>
+    }
+
+    <div class="wrap">
+        <div class="prose post-body">
+            @Html.Raw(Model.Html)
+        </div>
+        <div class="post-foot">
+            <a class="link" href="/journal">&larr; All stories</a>
+            <a class="btn btn-primary btn-sm" href="/shop">Shop the collection</a>
+        </div>
+    </div>
+</article>
+
+@if (Model.MorePosts.Count > 0)
+{
+    <section class="sec sec--cream" aria-labelledby="more-stories">
+        <div class="wrap">
+            <div class="sec-head">
+                <p class="eyebrow">Keep reading</p>
+                <h2 class="h-m" id="more-stories">More from the journal</h2>
+                <hr class="rule" />
+            </div>
+            <div class="journal-grid">
+                @foreach (var post in Model.MorePosts)
+                {
+                    <partial name="_JournalCard" model="post" />
+                }
+            </div>
+        </div>
+    </section>
+}

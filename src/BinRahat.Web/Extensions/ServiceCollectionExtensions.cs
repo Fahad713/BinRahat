@@ -20,6 +20,7 @@ using BinRahat.Web.Services.Layout;
 using BinRahat.Web.Services.Notifications;
 using BinRahat.Web.Services.Payments;
 using BinRahat.Web.Services.Sales;
+using BinRahat.Web.Services.Seo;
 using BinRahat.Web.Services.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -103,6 +104,7 @@ public static class ServiceCollectionExtensions
         services.Configure<PaymentSettings>(configuration.GetSection(PaymentSettings.SectionName));
         services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
         services.Configure<CheckoutSettings>(configuration.GetSection(CheckoutSettings.SectionName));
+        services.Configure<SiteSettings>(configuration.GetSection(SiteSettings.SectionName));
 
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
@@ -122,6 +124,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWishlistService, WishlistService>();
         services.AddScoped<IAddressService, AddressService>();
         services.AddScoped<IHomeContentService, HomeContentService>();
+
+        // Content and SEO (phase 6)
+        services.AddScoped<ISiteUrlService, SiteUrlService>();
+        services.AddScoped<IStorefrontContentService, StorefrontContentService>();
+        services.AddScoped<IContactService, ContactService>();
+        services.AddScoped<ISitemapService, SitemapService>();
 
         // Email + SMS
         services.AddScoped<IEmailService, SmtpEmailService>();

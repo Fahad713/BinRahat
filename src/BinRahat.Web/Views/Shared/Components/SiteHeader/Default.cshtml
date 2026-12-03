@@ -4,7 +4,7 @@
     string On(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix)) ? "is-current" : "";
     var pages = new (string Name, string Url)[]
     {
-        ("About us", "/about"), ("FAQ", "/faq"), ("Track your order", "/track-order"), ("Shipping and returns", "/pages/shipping")
+        ("About us", "/about"), ("FAQ", "/faq"), ("Shipping and delivery", "/pages/shipping"), ("Returns and exchanges", "/pages/returns"), ("Track your order", "/track-order")
     };
 }
 
