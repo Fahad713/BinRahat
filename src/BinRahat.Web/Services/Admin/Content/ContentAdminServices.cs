@@ -112,7 +112,7 @@ public class BlogCategoryAdminService(IBlogCategoryRepository categories, IMappe
 }
 
 /// <summary>Blog posts. A post gets its publish date the first time it is published (unless one was typed).</summary>
-public class BlogPostAdminService(IBlogPostRepository posts, IMapper mapper, TimeProvider clock)
+public class BlogPostAdminService(IBlogPostRepository posts, IStorefrontContentService storefront, IMapper mapper, TimeProvider clock)
     : CrudService<BlogPost, BlogPostAdminDto, BlogPostEditDto>(posts, mapper), IBlogPostAdminService
 {
     protected override string EntityName => "Post";
@@ -141,9 +141,15 @@ public class BlogPostAdminService(IBlogPostRepository posts, IMapper mapper, Tim
     {
         if (entity.IsPublished && entity.PublishedAt is null) entity.PublishedAt = clock.GetUtcNow().UtcDateTime;
     }
+
+    protected override Task AfterChangeAsync(CancellationToken ct)
+    {
+        storefront.ClearCache();
+        return Task.CompletedTask;
+    }
 }
 
-public class ContentPageAdminService(IContentPageRepository pages, IMapper mapper)
+public class ContentPageAdminService(IContentPageRepository pages, IStorefrontContentService storefront, IMapper mapper)
     : CrudService<ContentPage, ContentPageAdminDto, ContentPageEditDto>(pages, mapper), IContentPageAdminService
 {
     protected override string EntityName => "Page";
@@ -167,9 +173,15 @@ public class ContentPageAdminService(IContentPageRepository pages, IMapper mappe
             errors.Add($"Another page already uses the link \"{dto.Slug}\".");
         return errors;
     }
+
+    protected override Task AfterChangeAsync(CancellationToken ct)
+    {
+        storefront.ClearCache();
+        return Task.CompletedTask;
+    }
 }
 
-public class FaqItemAdminService(IFaqItemRepository faqs, IMapper mapper)
+public class FaqItemAdminService(IFaqItemRepository faqs, IStorefrontContentService storefront, IMapper mapper)
     : CrudService<FaqItem, FaqItemAdminDto, FaqItemEditDto>(faqs, mapper), IFaqItemAdminService
 {
     protected override string EntityName => "Question";
@@ -192,5 +204,11 @@ public class FaqItemAdminService(IFaqItemRepository faqs, IMapper mapper)
         if (string.IsNullOrWhiteSpace(dto.Question)) errors.Add("Enter the question.");
         if (string.IsNullOrWhiteSpace(dto.Answer)) errors.Add("Enter the answer.");
         return Task.FromResult(errors);
+    }
+
+    protected override Task AfterChangeAsync(CancellationToken ct)
+    {
+        storefront.ClearCache();
+        return Task.CompletedTask;
     }
 }

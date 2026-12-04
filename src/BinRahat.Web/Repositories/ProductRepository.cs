@@ -121,6 +121,10 @@ public class ProductRepository(ApplicationDbContext context) : GenericRepository
         await Context.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<(string Slug, DateTime LastModified)>> GetSitemapAsync(CancellationToken ct = default) =>
+        (await Published().OrderBy(p => p.Id).Select(p => new { p.Slug, Changed = p.UpdatedAt ?? p.CreatedAt }).ToListAsync(ct))
+            .Select(p => (p.Slug, p.Changed)).ToList();
+
     // ---------- Admin ----------
     public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetAdminPageAsync(ProductAdminQueryDto q, CancellationToken ct = default)
     {

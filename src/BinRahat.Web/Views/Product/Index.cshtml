@@ -7,7 +7,7 @@
     ViewData["OgType"] = "product";
     ViewData["OgImage"] = Model.Purchase.Images[0].Url;
     ViewData["PurchaseIdPrefix"] = "pdp";
-    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var origin = Site.Origin;
 }
 @section Head {
     <link rel="stylesheet" href="~/css/product.css" asp-append-version="true" />

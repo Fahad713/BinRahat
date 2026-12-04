@@ -89,7 +89,7 @@ public class BlogController(IBlogPostAdminService service, IBlogCategoryAdminSer
     protected override string BaseUrl => "/admin/blog";
     protected override string UploadFolder => "blog";
     protected override string SearchPlaceholder => "Search posts";
-    protected override string? StorefrontUrl(BlogPostAdminDto dto) => dto.IsPublished ? $"/blog/{dto.Slug}" : null;
+    protected override string? StorefrontUrl(BlogPostAdminDto dto) => dto.IsPublished ? $"/journal/{dto.Slug}" : null;
 
     protected override async Task PrepareFormAsync(BlogPostFormViewModel form, int? id, CancellationToken ct)
     {
@@ -108,7 +108,7 @@ public class PagesController(IContentPageAdminService service, IMapper mapper)
     protected override string Singular => "Page";
     protected override string BaseUrl => "/admin/pages";
     protected override string? ListIntro => "About, delivery, returns, privacy, terms and any other page with its own link.";
-    protected override string? StorefrontUrl(ContentPageAdminDto dto) => $"/pages/{dto.Slug}";
+    protected override string? StorefrontUrl(ContentPageAdminDto dto) => BinRahat.Web.Mapping.StorefrontContentProfile.PageUrl(dto.Slug ?? string.Empty);
 }
 
 [Authorize(Roles = AppRoles.Editors)]

@@ -32,6 +32,7 @@ public static class DbSeeder
         await SeedSettingsAsync(context);
         await SeedCategoriesAsync(context);
         await SeedAttributesAsync(context);
+        await StarterContentSeeder.SeedAsync(context, logger);
 
         // Sample products for trying the store (Development only, see appsettings.Development.json).
         if (provider.GetRequiredService<IConfiguration>().GetValue<bool>("Seed:SampleCatalog"))

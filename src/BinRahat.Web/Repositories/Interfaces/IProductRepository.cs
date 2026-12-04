@@ -23,6 +23,9 @@ public interface IProductRepository : IGenericRepository<Product>
     /// <summary>Recalculates AverageRating and ReviewCount from the approved reviews.</summary>
     Task UpdateRatingAsync(int productId, CancellationToken ct = default);
 
+    /// <summary>Every published product's link and last change, for sitemap.xml.</summary>
+    Task<IReadOnlyList<(string Slug, DateTime LastModified)>> GetSitemapAsync(CancellationToken ct = default);
+
     // ---------- Admin ----------
     /// <summary>Admin list (deactivated products too, by filter), newest first, with category, brand, main photo and variants.</summary>
     Task<(IReadOnlyList<Product> Items, int TotalCount)> GetAdminPageAsync(ProductAdminQueryDto query, CancellationToken ct = default);

@@ -1,0 +1,19 @@
+@model JournalCardViewModel
+<article class="journal-card reveal-on-scroll">
+    <a class="journal-card__media" href="@Model.Url" tabindex="-1" aria-hidden="true">
+        @if (Model.CoverImageUrl is not null)
+        {
+            <img src="@Model.CoverImageUrl" alt="" width="800" height="560" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <span class="journal-ph"><span>Bin Rahat</span></span>
+        }
+    </a>
+    <p class="journal-meta">
+        @if (Model.CategoryUrl is not null) { <a href="@Model.CategoryUrl">@Model.CategoryName</a><span aria-hidden="true"> · </span> }
+        <time datetime="@Model.DateIso">@Model.DateText</time>
+    </p>
+    <h3 class="journal-card__title"><a href="@Model.Url">@Model.Title</a></h3>
+    <p class="small muted journal-card__excerpt">@Model.ExcerptText</p>
+</article>

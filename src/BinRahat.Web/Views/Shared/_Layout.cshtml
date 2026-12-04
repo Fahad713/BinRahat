@@ -4,7 +4,7 @@
     @{
         var pageTitle = ViewData["Title"] is string title ? $"{title} | Bin Rahat" : "Bin Rahat | Clothing, watches and accessories";
         var pageDescription = ViewData["Description"] as string ?? "Bin Rahat: considered clothing, watches and leather goods. Cash on delivery across Pakistan.";
-        var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var origin = Site.Origin;
         // Views may set ViewData["Canonical"] (a path like "/shop/watches") and ViewData["OgImage"] (a path or URL).
         var canonical = ViewData["Canonical"] as string ?? Context.Request.Path.Value;
         var ogImage = ViewData["OgImage"] as string ?? "/images/brand/logo-full.png";
@@ -14,7 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@pageTitle</title>
     <meta name="description" content="@pageDescription" />
-    @if (ViewData["NoIndex"] is true)
+    @if (ViewData["NoIndex"] is true || !Site.AllowIndexing)
     {
         <meta name="robots" content="noindex, follow" />
     }

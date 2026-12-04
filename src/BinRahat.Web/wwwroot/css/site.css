@@ -465,3 +465,6 @@ textarea.input { height: auto; min-height: 140px; padding: 14px 16px; resize: ve
 @media (max-width: 340px) {
   .logo__name { display: none; }
 }
+.not-found__search { display: flex; gap: 10px; max-width: 520px; margin: 0 auto; }
+.not-found__search .input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .not-found__search { flex-direction: column; } }

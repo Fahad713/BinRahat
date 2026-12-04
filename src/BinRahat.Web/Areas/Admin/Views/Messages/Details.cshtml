@@ -1,0 +1,34 @@
+@model MessageRowViewModel
+@{ ViewData["Title"] = $"Message from {Model.Name}"; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin/messages" class="adm-back">&larr; Messages</a></p>
+        <h1 class="h-l">@(Model.Subject ?? $"Message from {Model.Name}")</h1>
+        <p class="muted small adm-sub">Received @Model.DateText</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="@Model.ReplyHref">Reply by email</a>
+</div>
+<div class="adm-split">
+    <article class="adm-card stack">
+        <p style="margin:0;white-space:pre-line">@Model.Message</p>
+    </article>
+    <div class="stack" style="gap:24px">
+        <section class="adm-card stack" aria-label="Sender">
+            <dl class="dl">
+                <div><dt>Name</dt><dd>@Model.Name</dd></div>
+                <div><dt>Email</dt><dd><a href="mailto:@Model.Email">@Model.Email</a></dd></div>
+                @if (Model.Phone is not null) { <div><dt>Phone</dt><dd><a href="tel:@Model.Phone">@Model.Phone</a></dd></div> }
+            </dl>
+        </section>
+        <section class="adm-card">
+            @if (Model.IsActive)
+            {
+                <form method="post" action="/admin/messages/@Model.Id/archive"><button class="btn btn-outline btn-sm" type="submit">Archive (handled)</button></form>
+            }
+            else
+            {
+                <form method="post" action="/admin/messages/@Model.Id/restore"><button class="btn btn-outline btn-sm" type="submit">Move back to inbox</button></form>
+            }
+        </section>
+    </div>
+</div>

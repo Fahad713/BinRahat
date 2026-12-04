@@ -1,0 +1,87 @@
+@model JournalIndexViewModel
+@{
+    ViewData["Title"] = Model.CategoryName is null ? "Journal" : $"{Model.CategoryName} | Journal";
+    ViewData["Description"] = Model.CategoryName is null
+        ? "Style notes, care guides and stories from Bin Rahat: clothing, watches and leather goods made to last."
+        : $"{Model.CategoryName}: articles from the Bin Rahat journal.";
+    ViewData["Canonical"] = Model.Url;
+    var featured = Model.Page == 1 && Model.CategoryName is null ? Model.Posts.FirstOrDefault() : null;
+    var rest = featured is null ? Model.Posts : Model.Posts.Skip(1).ToList();
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/content.css" asp-append-version="true" />
+    @if (Model.Pager.PreviousUrl is not null) { <link rel="prev" href="@Site.Absolute(Model.Pager.PreviousUrl)" /> }
+    @if (Model.Pager.NextUrl is not null) { <link rel="next" href="@Site.Absolute(Model.Pager.NextUrl)" /> }
+}
+
+<section class="banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a><span aria-hidden="true">/</span>
+            @if (Model.CategoryName is null)
+            {
+                <span aria-current="page">Journal</span>
+            }
+            else
+            {
+                <a href="/journal">Journal</a><span aria-hidden="true">/</span><span aria-current="page">@Model.CategoryName</span>
+            }
+        </nav>
+        <h1 class="h-l reveal">@(Model.CategoryName ?? "The Journal")</h1>
+        <hr class="rule" />
+        <p class="muted reveal reveal-delay-1" style="max-width:520px;margin:14px auto 0">Style notes, care guides and the stories behind what we make.</p>
+    </div>
+</section>
+
+<div class="wrap journal">
+    @if (Model.Categories.Count > 0)
+    {
+        <nav class="journal-cats" aria-label="Journal topics">
+            <a class="chip @(Model.CategoryName is null ? "is-on" : null)" href="/journal" aria-current="@(Model.CategoryName is null ? "page" : null)">All</a>
+            @foreach (var c in Model.Categories)
+            {
+                <a class="chip @(c.IsOn ? "is-on" : null)" href="@c.Url" aria-current="@(c.IsOn ? "page" : null)">@c.Name <span class="muted">@c.Count</span></a>
+            }
+        </nav>
+    }
+
+    @if (Model.Posts.Count == 0)
+    {
+        <p class="muted journal-empty">New stories are on their way. Meanwhile, <a class="link" href="/shop">browse the shop</a>.</p>
+    }
+
+    @if (featured is not null)
+    {
+        <article class="journal-feature reveal">
+            <a class="journal-feature__media" href="@featured.Url" tabindex="-1" aria-hidden="true">
+                @if (featured.CoverImageUrl is not null)
+                {
+                    <img src="@featured.CoverImageUrl" alt="" width="1200" height="750" fetchpriority="high" decoding="async" />
+                }
+                else
+                {
+                    <span class="journal-ph"><span>Bin Rahat</span></span>
+                }
+            </a>
+            <div class="journal-feature__body">
+                <p class="eyebrow">@(featured.CategoryName ?? "Journal")</p>
+                <h2 class="h-l"><a href="@featured.Url">@featured.Title</a></h2>
+                <p class="muted">@featured.ExcerptText</p>
+                <p class="journal-meta"><time datetime="@featured.DateIso">@featured.DateText</time> · @featured.ReadingText</p>
+                <a class="link" href="@featured.Url">Read the story</a>
+            </div>
+        </article>
+    }
+
+    @if (rest.Count > 0)
+    {
+        <div class="journal-grid">
+            @foreach (var post in rest)
+            {
+                <partial name="_JournalCard" model="post" />
+            }
+        </div>
+    }
+
+    <partial name="~/Views/Shop/_Pager.cshtml" model="Model.Pager" />
+</div>

@@ -1,0 +1,51 @@
+@model ContentPageViewModel
+@{
+    ViewData["Title"] = Model.MetaTitle ?? Model.Title;
+    ViewData["Description"] = Model.MetaDescription;
+    ViewData["Canonical"] = Model.Url;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/content.css" asp-append-version="true" />
+    <script type="application/ld+json">@Html.Raw(ContentStructuredData.Breadcrumbs(Site.Absolute, ("Home", "/"), (Model.Title, Model.Url)))</script>
+}
+
+<section class="banner">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">@Model.Title</span></nav>
+        <h1 class="h-l reveal">@Model.Title</h1>
+        <hr class="rule" />
+        @if (Model.IsPolicy)
+        {
+            <p class="muted small reveal reveal-delay-1" style="margin-top:14px">Last updated @Model.UpdatedText</p>
+        }
+    </div>
+</section>
+
+<div class="wrap content-page @(Model.OtherPolicies.Count > 1 ? "content-page--aside" : null)">
+    @if (Model.OtherPolicies.Count > 1)
+    {
+        <nav class="content-aside" aria-label="Policies">
+            <span class="lbl">Policies</span>
+            @foreach (var link in Model.OtherPolicies)
+            {
+                <a class="@(link.IsCurrent ? "is-on" : null)" href="@link.Url" aria-current="@(link.IsCurrent ? "page" : null)">@link.Title</a>
+            }
+        </nav>
+    }
+    <article class="prose reveal reveal-delay-1">
+        @Html.Raw(Model.Html)
+    </article>
+</div>
+
+<section class="sec sec--cream content-help">
+    <div class="wrap content-help__inner">
+        <div>
+            <h2 class="h-m">Still have a question?</h2>
+            <p class="muted">We usually reply within one working day.</p>
+        </div>
+        <div class="row">
+            <a class="btn btn-primary" href="/contact">Contact us</a>
+            <a class="btn btn-outline" href="/faq">Read the FAQ</a>
+        </div>
+    </div>
+</section>

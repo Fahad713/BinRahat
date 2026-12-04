@@ -1,0 +1,30 @@
+@model AdminListViewModel<MessageRowViewModel>
+@{ ViewData["Title"] = "Messages"; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">From</th><th scope="col">Message</th><th scope="col">Received</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Items)
+                {
+                    <tr class="@(m.IsActive ? null : "is-off")">
+                        <td>
+                            <a class="adm-name" href="/admin/messages/@m.Id">@m.Name</a>
+                            @if (!m.IsRead) { <span class="tag tag--warn">New</span> }
+                            <br /><span class="small muted">@m.Email</span>
+                        </td>
+                        <td>@if (m.Subject is not null) { <b>@m.Subject</b><br /> }<p class="adm-quote">@m.Message</p></td>
+                        <td class="adm-nowrap">@m.DateText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}
