@@ -1,0 +1,72 @@
+@model AccountProfilePageViewModel
+@{
+    ViewData["Title"] = "Profile and password";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><span aria-current="page">Profile</span></nav>
+        <h1 class="h-l reveal">Profile and password</h1>
+        <hr class="rule" />
+        <p class="muted small reveal reveal-delay-1">Member since @Model.MemberSinceText</p>
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main stack">
+        <form class="panel acc-card acc-form reveal" method="post" action="/account/profile" novalidate>
+            <h2 class="h-s acc-card__head">Your details</h2>
+            @Html.ValidationMessage("Profile", null, new { @class = "err" })
+            <div class="acc-form__grid">
+                <div class="field">
+                    <label asp-for="Profile.FullName"></label>
+                    <input asp-for="Profile.FullName" class="input" autocomplete="name" />
+                    <span asp-validation-for="Profile.FullName" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Profile.PhoneNumber"></label>
+                    <input asp-for="Profile.PhoneNumber" class="input" type="tel" inputmode="tel" autocomplete="tel" />
+                    <span asp-validation-for="Profile.PhoneNumber" class="err"></span>
+                </div>
+                <div class="field acc-form__wide">
+                    <label for="acc-email">Email</label>
+                    <input id="acc-email" class="input" value="@Model.Email" readonly aria-describedby="acc-email-help" />
+                    <span class="help" id="acc-email-help">This is how you sign in. To change it, contact us.</span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="align-self:flex-start">Save details</button>
+        </form>
+
+        <form class="panel acc-card acc-form reveal reveal-delay-1" method="post" action="/account/password" novalidate>
+            <h2 class="h-s acc-card__head">Change password</h2>
+            @Html.ValidationMessage("Password", null, new { @class = "err" })
+            <div class="acc-form__grid">
+                <div class="field acc-form__wide">
+                    <label asp-for="Password.CurrentPassword"></label>
+                    <input asp-for="Password.CurrentPassword" class="input" autocomplete="current-password" />
+                    <span asp-validation-for="Password.CurrentPassword" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password.NewPassword"></label>
+                    <input asp-for="Password.NewPassword" class="input" autocomplete="new-password" />
+                    <span asp-validation-for="Password.NewPassword" class="err"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password.ConfirmPassword"></label>
+                    <input asp-for="Password.ConfirmPassword" class="input" autocomplete="new-password" />
+                    <span asp-validation-for="Password.ConfirmPassword" class="err"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-outline" style="align-self:flex-start">Change password</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

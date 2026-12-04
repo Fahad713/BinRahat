@@ -1,0 +1,39 @@
+@model StaffListViewModel
+@{ ViewData["Title"] = "Staff and roles"; }
+<partial name="_ListHeader" model="Model.List.Chrome" />
+
+<div class="role-cards">
+    @foreach (var role in Model.Roles)
+    {
+        <div class="adm-card role-card reveal">
+            <h3 class="h-s">@role.Name</h3>
+            <p class="small muted" style="margin:0">@role.Description</p>
+            <span class="small">@role.ActiveCount active</span>
+        </div>
+    }
+</div>
+
+@if (Model.List.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.List.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Last sign-in</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.List.Items)
+                {
+                    <tr class="@(s.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/staff/@s.Id">@s.FullName</a>@if (s.IsYou) { <span class="tag tag--info">You</span> }<br /><span class="small muted">@s.Email</span></td>
+                        <td>@s.Role</td>
+                        <td class="adm-nowrap">@s.LastLoginText</td>
+                        <td><span class="tag @(s.IsActive ? "tag--ok" : "tag--mute")">@(s.IsActive ? "Active" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.List.Chrome" />
+}

@@ -1,0 +1,85 @@
+@model ReviewListViewModel
+@{
+    ViewData["Title"] = "Reviews";
+    var chrome = Model.List.Chrome;
+}
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">Reviews</h1>
+        <p class="muted small adm-intro">@chrome.Intro</p>
+    </div>
+    @if (Model.PendingCount > 0)
+    {
+        <span class="tag tag--warn">@Model.PendingCount waiting</span>
+    }
+</div>
+
+<div class="adm-card adm-toolbar">
+    <nav class="adm-chips" aria-label="Filter reviews">
+        @foreach (var chip in chrome.Filters)
+        {
+            <a class="chip @(chip.IsOn ? "is-on" : null)" href="@chip.Url" aria-current="@(chip.IsOn ? "page" : null)">@chip.Label</a>
+        }
+    </nav>
+    <form class="adm-search" method="get" action="/admin/reviews" role="search">
+        <input type="hidden" name="filter" value="@Model.Filter" />
+        <label class="visually-hidden" for="rv-q">Search reviews</label>
+        <input id="rv-q" name="q" class="input" type="search" value="@chrome.Search" placeholder="@chrome.SearchPlaceholder" maxlength="80" />
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+    </form>
+</div>
+
+@if (Model.List.Items.Count == 0)
+{
+    <div class="adm-card adm-empty">
+        <h2 class="h-m">Nothing here</h2>
+        <p class="muted">No reviews match. New reviews from customers appear under Waiting.</p>
+    </div>
+}
+else
+{
+    <div class="stack">
+        @foreach (var r in Model.List.Items)
+        {
+            <article class="adm-card stack reveal" style="gap:10px">
+                <div class="between" style="align-items:flex-start;flex-wrap:wrap">
+                    <div>
+                        <span class="adm-stars" aria-label="@r.Rating out of 5 stars">@r.Stars</span>
+                        @if (!string.IsNullOrWhiteSpace(r.Title)) { <b style="color:var(--ink);margin-left:8px">@r.Title</b> }
+                        <p class="small muted" style="margin:4px 0 0">
+                            @r.ReviewerName@(r.ReviewerEmail is null ? "" : $" ({r.ReviewerEmail})") · @r.DateText ·
+                            <a class="link" href="@r.ProductUrl" target="_blank" rel="noopener">@r.ProductName</a>
+                            @if (r.IsVerifiedPurchase) { <span class="tag tag--ok">Verified buyer</span> }
+                        </p>
+                    </div>
+                    <div class="adm-tags">
+                        @if (!r.IsActive) { <span class="tag tag--mute">Removed</span> }
+                        else if (r.IsApproved) { <span class="tag tag--ok">Showing</span> }
+                        else { <span class="tag tag--warn">Waiting</span> }
+                    </div>
+                </div>
+                <p style="margin:0;white-space:pre-line">@r.Body</p>
+                <div class="adm-actions-cell" style="justify-content:flex-start">
+                    @if (r.IsActive && !r.IsApproved)
+                    {
+                        <form method="post" action="/admin/reviews/@r.Id/approve"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /><button class="btn btn-primary btn-xs" type="submit">Approve</button></form>
+                    }
+                    @if (r.IsActive && r.IsApproved)
+                    {
+                        <form method="post" action="/admin/reviews/@r.Id/hide"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /><button class="btn btn-outline btn-xs" type="submit">Hide</button></form>
+                    }
+                    @if (r.IsActive)
+                    {
+                        <form method="post" action="/admin/reviews/@r.Id/remove" data-confirm="Remove this review? You can restore it later."><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /><button class="link small" type="submit">Remove</button></form>
+                    }
+                    else
+                    {
+                        <form method="post" action="/admin/reviews/@r.Id/restore"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /><button class="btn btn-outline btn-xs" type="submit">Restore</button></form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+    <partial name="~/Views/Shop/_Pager.cshtml" model="chrome.Pager" />
+}

@@ -121,6 +121,84 @@ public class ProductRepository(ApplicationDbContext context) : GenericRepository
         await Context.SaveChangesAsync(ct);
     }
 
+    // ---------- Admin ----------
+    public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetAdminPageAsync(ProductAdminQueryDto q, CancellationToken ct = default)
+    {
+        var query = Query(includeInactive: true);
+        query = q.Filter switch
+        {
+            ProductAdminFilter.Published => query.Where(p => p.IsActive && p.IsPublished),
+            ProductAdminFilter.Drafts => query.Where(p => p.IsActive && !p.IsPublished),
+            ProductAdminFilter.LowStock => query.Where(p => p.IsActive && p.Variants.Any(v => v.IsActive && v.StockQuantity > 0 && v.StockQuantity <= v.LowStockThreshold)),
+            ProductAdminFilter.SoldOut => query.Where(p => p.IsActive && !p.Variants.Any(v => v.IsActive && v.StockQuantity > 0)),
+            ProductAdminFilter.Deactivated => query.Where(p => !p.IsActive),
+            _ => query.Where(p => p.IsActive)
+        };
+        if (q.CategoryId is int categoryId)
+            query = query.Where(p => p.CategoryId == categoryId || p.Category.ParentCategoryId == categoryId);
+        if (!string.IsNullOrWhiteSpace(q.Search))
+        {
+            var term = q.Search.Trim();
+            query = query.Where(p => p.Name.Contains(term) || p.Sku.Contains(term) || p.Variants.Any(v => v.Sku.Contains(term)));
+        }
+
+        var total = await query.CountAsync(ct);
+        var size = Math.Clamp(q.PageSize, 1, 100);
+        var items = await query
+            .Include(p => p.Category)
+            .Include(p => p.Brand)
+            .Include(p => p.Images.Where(i => i.IsActive).OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).Take(1))
+            .Include(p => p.Variants.Where(v => v.IsActive))
+            .OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
+            .Skip((Math.Max(1, q.Page) - 1) * size)
+            .Take(size)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    public Task<Product?> GetForAdminAsync(int id, CancellationToken ct = default) =>
+        Query(includeInactive: true)
+            .Where(p => p.Id == id)
+            .Include(p => p.Category)
+            .Include(p => p.Images.Where(i => i.IsActive).OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
+            .Include(p => p.Options.Where(o => o.IsActive).OrderBy(o => o.SortOrder))
+                .ThenInclude(o => o.Values.Where(v => v.IsActive).OrderBy(v => v.SortOrder))
+            .Include(p => p.Variants.OrderByDescending(v => v.IsActive).ThenBy(v => v.Id))
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(ct);
+
+    public Task<Product?> GetTrackedForEditAsync(int id, CancellationToken ct = default) =>
+        Set.Where(p => p.Id == id)
+            .Include(p => p.Images)
+            .Include(p => p.Options).ThenInclude(o => o.Values)
+            .Include(p => p.Variants).ThenInclude(v => v.OptionValues)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(ct);
+
+    public Task SaveAsync(CancellationToken ct = default) => Context.SaveChangesAsync(ct);
+
+    public Task<bool> SlugExistsAsync(string slug, int? excludeId = null, CancellationToken ct = default) =>
+        Query(includeInactive: true).AnyAsync(p => p.Slug == slug && (excludeId == null || p.Id != excludeId), ct);
+
+    public Task<bool> SkuExistsAsync(string sku, int? excludeId = null, CancellationToken ct = default) =>
+        Query(includeInactive: true).AnyAsync(p => p.Sku == sku && (excludeId == null || p.Id != excludeId), ct);
+
+    public async Task<HashSet<string>> GetVariantSkusInUseAsync(IEnumerable<string> skus, IEnumerable<int> excludeVariantIds, CancellationToken ct = default)
+    {
+        var list = skus.ToList();
+        var exclude = excludeVariantIds.ToList();
+        var used = await Context.ProductVariants.AsNoTracking()
+            .Where(v => list.Contains(v.Sku) && !exclude.Contains(v.Id))
+            .Select(v => v.Sku)
+            .ToListAsync(ct);
+        return used.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public async Task<HashSet<string>> GetVariantSkusStartingWithAsync(string prefix, CancellationToken ct = default) =>
+        (await Context.ProductVariants.AsNoTracking().Where(v => v.Sku.StartsWith(prefix)).Select(v => v.Sku).ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     // ---------- Query building ----------
 
     private Task<Category?> GetScopeAsync(string? slug, CancellationToken ct) =>
@@ -130,6 +208,12 @@ public class ProductRepository(ApplicationDbContext context) : GenericRepository
 
     private static IQueryable<Product> ApplyFilter(IQueryable<Product> query, ProductFilterDto f, Facet skip)
     {
+        if (f.ProductIds.Count > 0)
+        {
+            var ids = f.ProductIds;
+            query = query.Where(p => ids.Contains(p.Id));
+        }
+
         if (!string.IsNullOrWhiteSpace(f.ScopeCategorySlug))
         {
             var scope = f.ScopeCategorySlug;

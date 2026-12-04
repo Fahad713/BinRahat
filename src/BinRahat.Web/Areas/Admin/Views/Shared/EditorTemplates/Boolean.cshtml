@@ -1,0 +1,5 @@
+@model bool?
+<label class="check af-check">
+    @Html.CheckBox("", Model ?? false)
+    <span>@ViewData.ModelMetadata.GetDisplayName()</span>
+</label>

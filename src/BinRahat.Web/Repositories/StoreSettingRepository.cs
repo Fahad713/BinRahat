@@ -10,6 +10,6 @@ public class StoreSettingRepository(ApplicationDbContext context) : GenericRepos
     public async Task<IReadOnlyDictionary<string, string?>> GetAllAsDictionaryAsync(CancellationToken ct = default) =>
         await Query().ToDictionaryAsync(s => s.Key, s => s.Value, StringComparer.OrdinalIgnoreCase, ct);
 
-    public Task<StoreSetting?> GetByKeyAsync(string key, CancellationToken ct = default) =>
-        Query().FirstOrDefaultAsync(s => s.Key == key, ct);
+    public Task<StoreSetting?> GetByKeyAsync(string key, CancellationToken ct = default, bool includeInactive = false) =>
+        Query(includeInactive).FirstOrDefaultAsync(s => s.Key == key, ct);
 }

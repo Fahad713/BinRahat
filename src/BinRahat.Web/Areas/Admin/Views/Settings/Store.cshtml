@@ -1,0 +1,17 @@
+@model SettingsPageViewModel<StoreSettingsFormViewModel>
+@{ ViewData["Title"] = Model.Title; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">@Model.Title</h1>
+        <p class="muted small adm-intro">@Model.Intro</p>
+    </div>
+</div>
+<form class="adm-card af" method="post" action="@Model.ActionUrl" novalidate data-admin-form>
+    <div asp-validation-summary="ModelOnly"></div>
+    @Html.EditorFor(m => m.Form)
+    <div class="af-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

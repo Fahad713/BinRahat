@@ -1,0 +1,40 @@
+@model AccountWishlistViewModel
+@{
+    ViewData["Title"] = "My wishlist";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><span aria-current="page">Wishlist</span></nav>
+        <h1 class="h-l reveal">My wishlist</h1>
+        <hr class="rule" />
+        <p class="muted small reveal reveal-delay-1">@(Model.Products.Count == 0 ? "Tap the heart on any product to save it here." : $"{Model.Products.Count} saved item{(Model.Products.Count == 1 ? "" : "s")}")</p>
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main">
+        @if (Model.Products.Count == 0)
+        {
+            <div class="panel acc-card acc-empty reveal">
+                <p class="muted">Nothing saved yet.</p>
+                <a class="btn btn-primary btn-sm" href="/shop">Browse the shop</a>
+            </div>
+        }
+        else
+        {
+            <div class="product-grid product-grid--3">
+                @foreach (var card in Model.Products)
+                {
+                    <partial name="Catalog/_ProductCard" model="card" />
+                }
+            </div>
+        }
+    </div>
+</div>

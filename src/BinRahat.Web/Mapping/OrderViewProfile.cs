@@ -90,6 +90,10 @@ public class OrderViewProfile : Profile
             .ForMember(d => d.Orders, o => o.MapFrom(s => s.Items))
             .ForMember(d => d.Status, o => o.Ignore())
             .ForMember(d => d.Search, o => o.Ignore())
+            .ForMember(d => d.Method, o => o.Ignore())
+            .ForMember(d => d.From, o => o.Ignore())
+            .ForMember(d => d.To, o => o.Ignore())
+            .ForMember(d => d.MethodOptions, o => o.Ignore())
             .ForMember(d => d.Filters, o => o.Ignore())
             .ForMember(d => d.ClearSearchUrl, o => o.Ignore())
             .ForMember(d => d.Pager, o => o.Ignore());
@@ -106,11 +110,14 @@ public class OrderViewProfile : Profile
             .ForMember(d => d.Filters, o => o.Ignore())
             .ForMember(d => d.ClearSearchUrl, o => o.Ignore())
             .ForMember(d => d.Pager, o => o.Ignore())
+            .ForMember(d => d.MethodOptions, o => o.Ignore())
             .AfterMap((_, d) =>
             {
-                d.Filters = StatusFilters(d.Status, d.Search);
+                d.Filters = StatusFilters(d.Status, d.Search, d.Method, d.From, d.To);
                 d.ClearSearchUrl = AdminListUrl(d.Status, null);
-                d.Pager = PagerViewModel.Create(d.Page, d.TotalPages, n => AdminListUrl(d.Status, d.Search, n));
+                d.Pager = PagerViewModel.Create(d.Page, d.TotalPages, n => AdminListUrl(d.Status, d.Search, n, d.Method, d.From, d.To));
+                d.MethodOptions = Enum.GetValues<PaymentMethod>()
+                    .Select(m => new SelectListItem(OrderDisplay.PaymentMethod(m), m.ToString(), m == d.Method)).ToList();
             });
 
         // ---------- Admin: one order ----------
@@ -133,6 +140,8 @@ public class OrderViewProfile : Profile
             .ForMember(d => d.IsClosed, o => o.MapFrom(s => IsClosed(s.Status)))
             .ForMember(d => d.NeedsCode, o => o.MapFrom(s => s.PaymentMethod == PaymentMethod.CashOnDelivery && !s.IsPhoneVerified))
             .ForMember(d => d.HasAccount, o => o.MapFrom(s => s.UserId != null))
+            .ForMember(d => d.CanMarkPaid, o => o.MapFrom(s => s.PaymentMethod == PaymentMethod.CashOnDelivery
+                && s.PaymentStatus != PaymentStatus.Paid && !IsClosed(s.Status) && (s.Status != OrderStatus.Pending || s.IsPhoneVerified)))
             .ForMember(d => d.PhoneText, o => o.MapFrom(s => PhoneNumberHelper.ToLocalDisplay(s.Phone)))
             .ForMember(d => d.PhoneHref, o => o.MapFrom(s => PhoneHref(s.Phone)))
             .ForMember(d => d.ShippingPhoneText, o => o.MapFrom(s => PhoneNumberHelper.ToLocalDisplay(s.ShippingPhone)))
@@ -164,11 +173,15 @@ public class OrderViewProfile : Profile
 
     public static string AdminDetailsUrl(int id) => $"{AdminOrdersPath}/details/{id}";
 
-    public static string AdminListUrl(OrderStatus? status, string? search, int page = 1)
+    public static string AdminListUrl(OrderStatus? status, string? search, int page = 1,
+        PaymentMethod? method = null, DateOnly? from = null, DateOnly? to = null)
     {
         var query = new List<string>();
         if (status is OrderStatus s) query.Add("status=" + s);
         if (!string.IsNullOrWhiteSpace(search)) query.Add("q=" + Uri.EscapeDataString(search));
+        if (method is PaymentMethod m) query.Add("method=" + m);
+        if (from is DateOnly f) query.Add("from=" + f.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (to is DateOnly t) query.Add("to=" + t.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         if (page > 1) query.Add("page=" + page);
         return query.Count == 0 ? AdminOrdersPath : AdminOrdersPath + "?" + string.Join("&", query);
     }
@@ -283,16 +296,16 @@ public class OrderViewProfile : Profile
             .Select(s => new SelectListItem { Value = s.ToString(), Text = OrderDisplay.Status(s) })
             .ToList();
 
-    private static List<AdminOrderFilterViewModel> StatusFilters(OrderStatus? current, string? search)
+    private static List<AdminOrderFilterViewModel> StatusFilters(OrderStatus? current, string? search, PaymentMethod? method, DateOnly? from, DateOnly? to)
     {
         var chips = new List<AdminOrderFilterViewModel>
         {
-            new() { Label = "All orders", Url = AdminListUrl(null, search), IsOn = current is null }
+            new() { Label = "All orders", Url = AdminListUrl(null, search, 1, method, from, to), IsOn = current is null }
         };
         chips.AddRange(Enum.GetValues<OrderStatus>().Select(s => new AdminOrderFilterViewModel
         {
             Label = OrderDisplay.Status(s),
-            Url = AdminListUrl(s, search),
+            Url = AdminListUrl(s, search, 1, method, from, to),
             IsOn = current == s
         }));
         return chips;

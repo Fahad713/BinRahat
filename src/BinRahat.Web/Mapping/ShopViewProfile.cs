@@ -43,6 +43,7 @@ public class ShopViewProfile : Profile
     {
         // ---------- Shop query string ↔ filter ----------
         CreateMap<ShopQueryModel, ProductFilterDto>()
+            .ForMember(d => d.ProductIds, o => o.Ignore())
             .ForMember(d => d.Categories, o => o.MapFrom(s => s.Category))
             .ForMember(d => d.Brands, o => o.MapFrom(s => s.Brand))
             .ForMember(d => d.Sizes, o => o.MapFrom(s => s.Size))
@@ -115,6 +116,7 @@ public class ShopViewProfile : Profile
 
         // ---------- Search page ----------
         CreateMap<SearchQueryModel, ProductFilterDto>()
+            .ForMember(d => d.ProductIds, o => o.Ignore())
             .ForMember(d => d.Query, o => o.MapFrom(s => s.Q))
             .ForMember(d => d.Sort, o => o.MapFrom(s => SortFromUrl(s.Sort, SearchSorts)))
             .ForMember(d => d.PageSize, o => o.MapFrom(_ => PageSize))

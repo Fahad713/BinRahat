@@ -1,0 +1,54 @@
+@using Microsoft.AspNetCore.Mvc.ModelBinding
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata
+@* Draws a whole admin form from its view model: one field per property, in [Display(Order)] order,
+   grouped into sections by [Display(GroupName)]. Long text and images take the full width. *@
+@{
+    static DisplayAttribute? DisplayOf(ModelMetadata m) =>
+        (m as DefaultModelMetadata)?.Attributes.PropertyAttributes?.OfType<DisplayAttribute>().FirstOrDefault();
+
+    var properties = ViewData.ModelExplorer.Properties
+        .Where(p => p.Metadata.ShowForEdit)
+        .OrderBy(p => p.Metadata.Order)
+        .ToList();
+
+    var hidden = properties.Where(p => p.Metadata.HideSurroundingHtml).ToList();
+    var groups = properties.Except(hidden)
+        .GroupBy(p => DisplayOf(p.Metadata)?.GetGroupName() ?? string.Empty)
+        .ToList();
+}
+@foreach (var p in hidden)
+{
+    @Html.Editor(p.Metadata.PropertyName)
+}
+@foreach (var group in groups)
+{
+    <fieldset class="af-group">
+        @if (!string.IsNullOrEmpty(group.Key))
+        {
+            <legend class="af-legend">@group.Key</legend>
+        }
+        <div class="af-grid">
+            @foreach (var p in group)
+            {
+                var m = p.Metadata;
+                var name = m.PropertyName!;
+                var hint = m.TemplateHint ?? m.DataTypeName;
+                var wide = hint is "MultilineText" or "Html" or "Image" or "Wide";
+                var isBool = m.UnderlyingOrModelType == typeof(bool);
+                <div class="field af-field @(wide ? "af-wide" : null) @(isBool ? "af-bool" : null)">
+                    @if (!isBool)
+                    {
+                        @Html.Label(name, m.GetDisplayName() + (m.IsRequired && m.UnderlyingOrModelType == typeof(string) ? " *" : ""))
+                    }
+                    @Html.Editor(name)
+                    @if (!string.IsNullOrEmpty(m.Description))
+                    {
+                        <span class="help">@m.Description</span>
+                    }
+                    @Html.ValidationMessage(name, null, new { @class = "err" })
+                </div>
+            }
+        </div>
+    </fieldset>
+}

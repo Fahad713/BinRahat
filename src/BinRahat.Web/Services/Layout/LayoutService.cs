@@ -21,7 +21,7 @@ public class LayoutService(
         var header = mapper.Map<SiteHeaderViewModel>(info);
         header.ShopMenu = mapper.Map<List<MenuCategoryViewModel>>(menu);
         header.IsSignedIn = currentUser.IsAuthenticated;
-        header.IsAdmin = currentUser.IsInRole(AppRoles.Admin);
+        header.IsAdmin = AppRoles.StaffRoles.Any(currentUser.IsInRole);
         header.UserFirstName = currentUser.FullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         header.CartCount = await cartService.GetCountAsync(ct);
         return header;

@@ -1,0 +1,27 @@
+@model AdminListViewModel<BlogCategoryRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Category</th><th scope="col">Link</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr class="@(c.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/blog-categories/@c.Id">@c.Name</a></td>
+                        <td class="small muted">@c.Slug</td>
+                        <td class="adm-num">@c.SortOrder</td>
+                        <td><span class="tag @(c.IsActive ? "tag--ok" : "tag--mute")">@(c.IsActive ? "Active" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

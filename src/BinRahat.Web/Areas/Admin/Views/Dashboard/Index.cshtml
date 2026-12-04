@@ -5,35 +5,170 @@
 
 <div class="adm-top">
     <div>
-        <p class="eyebrow">Admin</p>
+        <p class="eyebrow">@Model.TodayText</p>
         <h1 class="h-l">Hello, @Model.AdminName</h1>
     </div>
-    <form method="post" action="/account/logout">
-        @Html.AntiForgeryToken()
-        <button class="btn btn-outline btn-sm" type="submit">Sign out</button>
-    </form>
-</div>
-
-<div class="g4">
-    <div class="adm-card kpi reveal"><div class="kpi__v">@Model.CategoryCount</div><div class="kpi__l">Active categories</div></div>
-    <div class="adm-card kpi reveal reveal-delay-1"><div class="kpi__v">@Model.ProductCount</div><div class="kpi__l">Products</div></div>
-    <div class="adm-card kpi reveal reveal-delay-2"><div class="kpi__v">@Model.OrderCount</div><div class="kpi__l">Orders</div></div>
-    <div class="adm-card kpi reveal reveal-delay-3"><div class="kpi__v">@Model.SubscriberCount</div><div class="kpi__l">Newsletter subscribers</div></div>
-</div>
-
-<a class="adm-card stack reveal" href="/admin/orders" style="text-decoration:none">
-    <h2 class="h-m">Orders</h2>
-    <p class="muted small" style="margin:0">See new orders, confirm them and mark them shipped or delivered. The customer gets an email and a text message at each step.</p>
-    <span class="link" style="align-self:flex-start">Open orders</span>
-</a>
-
-<div class="adm-card stack">
-    <h2 class="h-m">Payment methods</h2>
     <div class="row">
-        @foreach (var method in Model.PaymentMethods)
+        <a class="btn btn-outline btn-sm" href="/admin/orders">All orders</a>
+        @if (Model.CanEditCatalog)
         {
-            <span class="tag tag--info">@method</span>
+            <a class="btn btn-primary btn-sm" href="/admin/products/new">Add product</a>
         }
     </div>
-    <p class="muted small" style="margin:0">JazzCash and Easypaisa stay in sandbox mode until your merchant details are added. The full admin panel arrives in phase 5.</p>
+</div>
+
+@* Sales *@
+<div class="dash-kpis">
+    <div class="adm-card dash-kpi reveal">
+        <div class="kpi__l">Today</div>
+        <div class="kpi__v">@Model.RevenueTodayText</div>
+        <div class="dash-kpi__s">@Model.OrdersToday order@(Model.OrdersToday == 1 ? "" : "s")</div>
+    </div>
+    <div class="adm-card dash-kpi reveal reveal-delay-1">
+        <div class="kpi__l">Last 7 days</div>
+        <div class="kpi__v">@Model.Revenue7DaysText</div>
+        <div class="dash-kpi__s">@Model.Orders7Days order@(Model.Orders7Days == 1 ? "" : "s")</div>
+    </div>
+    <div class="adm-card dash-kpi reveal reveal-delay-2">
+        <div class="kpi__l">Last 30 days</div>
+        <div class="kpi__v">@Model.Revenue30DaysText</div>
+        <div class="dash-kpi__s">@Model.Orders30Days order@(Model.Orders30Days == 1 ? "" : "s")</div>
+    </div>
+    <div class="adm-card dash-kpi reveal reveal-delay-3">
+        <div class="kpi__l">New customers (30 days)</div>
+        <div class="kpi__v">@Model.NewCustomers30Days</div>
+        <div class="dash-kpi__s">@Model.Subscribers newsletter subscriber@(Model.Subscribers == 1 ? "" : "s")</div>
+    </div>
+</div>
+
+@* What needs doing *@
+<div class="dash-kpis">
+    <a class="adm-card dash-kpi @(Model.ToConfirmCount > 0 ? "dash-kpi--alert" : null)" href="/admin/orders?status=Pending">
+        <div class="kpi__v">@Model.ToConfirmCount</div>
+        <div class="kpi__l">Orders to confirm</div>
+        <div class="dash-kpi__s">@Model.AwaitingCodeCount more waiting for the customer's code</div>
+    </a>
+    <a class="adm-card dash-kpi @(Model.ToShipCount > 0 ? "dash-kpi--alert" : null)" href="/admin/orders?status=Confirmed">
+        <div class="kpi__v">@Model.ToShipCount</div>
+        <div class="kpi__l">To pack and ship</div>
+        <div class="dash-kpi__s">Confirmed or being prepared</div>
+    </a>
+    <a class="adm-card dash-kpi @(Model.PendingReviews > 0 ? "dash-kpi--alert" : null)" href="/admin/reviews">
+        <div class="kpi__v">@Model.PendingReviews</div>
+        <div class="kpi__l">Reviews to approve</div>
+        <div class="dash-kpi__s">Hidden until approved</div>
+    </a>
+    @if (Model.CanEditCatalog)
+    {
+        <a class="adm-card dash-kpi @(Model.LowStockCount + Model.SoldOutCount > 0 ? "dash-kpi--alert" : null)" href="/admin/products?filter=LowStock">
+            <div class="kpi__v">@Model.LowStockCount</div>
+            <div class="kpi__l">Low on stock</div>
+            <div class="dash-kpi__s">@Model.SoldOutCount sold out · @Model.ActiveProducts products</div>
+        </a>
+    }
+    else
+    {
+        <div class="adm-card dash-kpi">
+            <div class="kpi__v">@Model.LowStockCount</div>
+            <div class="kpi__l">Low on stock</div>
+            <div class="dash-kpi__s">@Model.SoldOutCount sold out</div>
+        </div>
+    }
+</div>
+
+<div class="dash-grid">
+    <div class="stack" style="gap:24px">
+        <section class="adm-card stack" aria-labelledby="d-chart">
+            <div class="adm-section-title">
+                <h2 class="h-s" id="d-chart">Sales, last 14 days</h2>
+                <span class="small muted">Placed orders, not cancelled</span>
+            </div>
+            <div class="dash-chart" role="img" aria-label="Sales per day for the last 14 days">
+                @foreach (var bar in Model.Chart)
+                {
+                    <div class="dash-bar" title="@bar.Tooltip">
+                        <div class="dash-bar__fill" style="height:@(bar.HeightPercent)%"></div>
+                        <span class="dash-bar__l">@bar.Label</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="d-recent">
+            <div class="adm-section-title">
+                <h2 class="h-s" id="d-recent">Latest orders</h2>
+                <a class="link small" href="/admin/orders">See all</a>
+            </div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <p class="muted small">No orders yet. They appear here the moment a customer places one.</p>
+            }
+            else
+            {
+                <div class="tbox adm-table">
+                    <table class="tbl">
+                        <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col" class="adm-num">Total</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td><a class="adm-name" href="@o.DetailsUrl">@o.OrderNumber</a><br /><span class="small muted">@o.PlacedAtText</span></td>
+                                    <td>@o.CustomerName<br /><span class="small muted">@o.ShippingCity</span></td>
+                                    <td class="adm-num">@o.GrandTotalText</td>
+                                    <td>
+                                        <div class="adm-tags">
+                                            <span class="tag tag--@o.StatusTone">@o.StatusText</span>
+                                            @if (o.NeedsCode) { <span class="tag tag--warn">Needs code</span> }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="stack" style="gap:24px">
+        <section class="adm-card stack" aria-labelledby="d-top">
+            <h2 class="h-s" id="d-top">Best sellers (30 days)</h2>
+            @if (Model.TopProducts.Count == 0)
+            {
+                <p class="muted small">Nothing sold yet in the last 30 days.</p>
+            }
+            else
+            {
+                <ol class="dash-list">
+                    @foreach (var p in Model.TopProducts)
+                    {
+                        <li><span>@p.ProductName</span><span class="small muted adm-nowrap">@p.Quantity sold · @p.RevenueText</span></li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="d-stock">
+            <div class="adm-section-title">
+                <h2 class="h-s" id="d-stock">Stock alerts</h2>
+                @if (Model.CanEditCatalog) { <a class="link small" href="/admin/products?filter=LowStock">See all</a> }
+            </div>
+            @if (Model.LowStock.Count == 0)
+            {
+                <p class="muted small">Everything is well stocked.</p>
+            }
+            else
+            {
+                <ul class="dash-list">
+                    @foreach (var s in Model.LowStock)
+                    {
+                        <li>
+                            @if (Model.CanEditCatalog) { <a href="/admin/products/@s.ProductId#variants">@s.Name</a> } else { <span>@s.Name</span> }
+                            <span class="tag @(s.StockQuantity <= 0 ? "tag--err" : "tag--warn")">@(s.StockQuantity <= 0 ? "Sold out" : $"{s.StockQuantity} left")</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
 </div>

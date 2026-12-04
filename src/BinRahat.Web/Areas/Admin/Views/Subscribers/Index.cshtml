@@ -1,0 +1,41 @@
+@model AdminListViewModel<SubscriberRowViewModel>
+@{ ViewData["Title"] = "Subscribers"; }
+<partial name="_ListHeader" model="Model.Chrome" />
+<div class="row">
+    <a class="btn btn-outline btn-sm" href="/admin/subscribers/export">Download subscribed list (CSV)</a>
+    <span class="small muted">@Model.TotalCount shown</span>
+</div>
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Email</th><th scope="col">Signed up from</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Items)
+                {
+                    <tr class="@(s.IsActive ? null : "is-off")">
+                        <td><a href="mailto:@s.Email">@s.Email</a></td>
+                        <td>@(s.Source ?? "Website")</td>
+                        <td class="adm-nowrap">@s.JoinedText</td>
+                        <td><span class="tag @(s.IsActive ? "tag--ok" : "tag--mute")">@(s.IsActive ? "Subscribed" : $"Unsubscribed {s.UnsubscribedText}")</span></td>
+                        <td class="adm-num">
+                            @if (s.IsActive)
+                            {
+                                <form method="post" action="/admin/subscribers/@s.Id/unsubscribe" data-confirm="Unsubscribe @s.Email?"><button class="link small" type="submit">Unsubscribe</button></form>
+                            }
+                            else
+                            {
+                                <form method="post" action="/admin/subscribers/@s.Id/resubscribe"><button class="link small" type="submit">Subscribe again</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

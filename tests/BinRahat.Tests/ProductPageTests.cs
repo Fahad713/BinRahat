@@ -255,6 +255,8 @@ public class ProductPageTests
             Task.FromResult(new StoreInfoDto { ShippingFlatFee = 250, ShippingFreeAbove = 5000 });
 
         public Task SetValueAsync(string key, string? value, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<ServiceResult> SaveStoreSettingsAsync(BinRahat.Web.Models.DTOs.Settings.StoreSettingsEditDto dto, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> SaveAnnouncementAsync(string? text, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed class NullTempDataProvider : ITempDataProvider

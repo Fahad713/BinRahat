@@ -85,3 +85,10 @@ a.pager__link:hover { border-color: var(--ink); color: var(--ink); }
 
 /* Keep status and payment tags on one line in the orders table. */
 .tbl .tag { white-space: nowrap; }
+
+/* Phase 5: more filters, mark paid */
+.ao-more { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 14px 16px; }
+.ao-more .field { flex: 1 1 160px; }
+.ao-more .input { height: 42px; }
+.ao-paid { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-left: 3px solid var(--gold); padding: 14px 20px; }
+.ao-paid form { margin: 0; }

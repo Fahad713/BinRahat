@@ -1,0 +1,82 @@
+@model StaffDetailViewModel
+@{
+    var m = Model.Member;
+    ViewData["Title"] = m.FullName;
+}
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin/staff" class="adm-back">&larr; Staff and roles</a></p>
+        <h1 class="h-l">@m.FullName</h1>
+        <p class="muted small adm-sub">@m.Email · added @m.JoinedText · last signed in @m.LastLoginText</p>
+    </div>
+    <div class="row">
+        @if (m.IsYou) { <span class="tag tag--info">This is you</span> }
+        <span class="tag @(m.IsActive ? "tag--ok" : "tag--mute")">@(m.IsActive ? "Active" : "Deactivated")</span>
+    </div>
+</div>
+
+<div class="adm-split">
+    <section class="adm-card stack" aria-labelledby="s-role">
+        <h2 class="h-s" id="s-role">Role</h2>
+        <p class="small muted" style="margin:0">@m.RoleDescription</p>
+        @if (m.IsYou)
+        {
+            <p class="af-note">You can't change your own role. Another admin can.</p>
+        }
+        else
+        {
+            <form method="post" action="/admin/staff/@m.Id/role" class="af-inline">
+                <div class="field">
+                    <label for="s-role-select">Role</label>
+                    <select id="s-role-select" name="role" class="input" asp-items="Model.RoleOptions"></select>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Change role</button>
+            </form>
+        }
+    </section>
+
+    <div class="stack" style="gap:24px">
+        <section class="adm-card stack" aria-labelledby="s-password">
+            <h2 class="h-s" id="s-password">Set a new password</h2>
+            @if (m.IsYou)
+            {
+                <p class="small muted" style="margin:0">To change your own password use <a class="link" href="/admin/my-password">Change my password</a>.</p>
+            }
+            else
+            {
+                <form method="post" action="/admin/staff/@m.Id/password" class="stack" novalidate>
+                    <div asp-validation-summary="ModelOnly"></div>
+                    <div class="field">
+                        <label asp-for="Password.NewPassword"></label>
+                        <input asp-for="Password.NewPassword" class="input" autocomplete="new-password" />
+                        <span asp-validation-for="Password.NewPassword" class="err"></span>
+                    </div>
+                    <button class="btn btn-outline btn-sm" type="submit" style="align-self:flex-start">Set password</button>
+                </form>
+            }
+        </section>
+
+        @if (!m.IsYou)
+        {
+            <section class="adm-card stack" aria-labelledby="s-access">
+                <h2 class="h-s" id="s-access">Access</h2>
+                @if (m.IsActive)
+                {
+                    <form method="post" action="/admin/staff/@m.Id/deactivate" data-confirm="Deactivate @m.FullName? They won't be able to sign in.">
+                        <button class="btn btn-outline btn-sm" type="submit">Deactivate</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" action="/admin/staff/@m.Id/restore">
+                        <button class="btn btn-primary btn-sm" type="submit">Restore</button>
+                    </form>
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

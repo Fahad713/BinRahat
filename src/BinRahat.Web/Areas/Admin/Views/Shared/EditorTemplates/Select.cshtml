@@ -1,0 +1,7 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@* Options come from ViewData["{PropertyName}Options"], set by the controller. *@
+@{
+    var options = ViewData[ViewData.ModelMetadata.PropertyName + "Options"] as IEnumerable<SelectListItem> ?? [];
+    var empty = ViewData.ModelMetadata.Placeholder ?? (ViewData.ModelMetadata.IsRequired ? null : "None");
+}
+@Html.DropDownList("", options, empty, new { @class = "input" })

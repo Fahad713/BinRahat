@@ -1,0 +1,209 @@
+@model ProductEditorViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["UploadFolder"] = "products";
+}
+
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin/products" class="adm-back">&larr; All products</a></p>
+        <h1 class="h-l">@Model.Name</h1>
+        <p class="muted small adm-sub">@Model.Sku · @Model.CategoryName · @Model.TotalStockText · @Model.ReviewText</p>
+    </div>
+    <div class="row">
+        @if (!Model.IsActive) { <span class="tag tag--mute">Deactivated</span> }
+        else if (Model.IsPublished) { <span class="tag tag--ok">Published</span> }
+        else { <span class="tag tag--warn">Draft: customers can't see it</span> }
+        @if (Model.IsActive && Model.IsPublished)
+        {
+            <a class="btn btn-outline btn-sm" href="@Model.ViewUrl" target="_blank" rel="noopener">View on store</a>
+        }
+    </div>
+</div>
+
+<nav class="pe-nav" aria-label="Sections">
+    <a class="chip" href="#details">Details</a>
+    <a class="chip" href="#photos">Photos (@Model.Images.Count)</a>
+    <a class="chip" href="#variants">Sizes, colours and stock (@Model.Variants.Count)</a>
+</nav>
+
+<div class="pe-grid">
+    <div class="pe-col">
+        @* ---------- Details ---------- *@
+        <form class="adm-card af" id="details" method="post" action="/admin/products/@Model.Id" novalidate data-admin-form>
+            <h2 class="h-m">Details</h2>
+            <div asp-validation-summary="ModelOnly"></div>
+            @Html.EditorFor(m => m.Form)
+            <div class="af-actions">
+                <button type="submit" class="btn btn-primary">Save details</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="pe-col">
+        @* ---------- Photos ---------- *@
+        <section class="adm-card stack" id="photos" aria-labelledby="pe-photos">
+            <div class="adm-section-title">
+                <h2 class="h-m" id="pe-photos">Photos</h2>
+                <span class="small muted">Up to 12. Portrait 4:5 looks best.</span>
+            </div>
+
+            <form class="pe-drop" method="post" action="/admin/products/@Model.Id/images/upload" enctype="multipart/form-data">
+                <span class="small">JPG, PNG or WebP, up to 5 MB each.</span>
+                <label class="btn btn-primary btn-sm af-upload">
+                    <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/gif" data-autosubmit aria-label="Upload photos" />
+                    Upload photos
+                </label>
+                <noscript><button class="btn btn-outline btn-sm" type="submit">Send</button></noscript>
+            </form>
+
+            @if (Model.Images.Count == 0)
+            {
+                <p class="muted small">No photos yet. The first photo you upload becomes the main photo on the shop page.</p>
+            }
+            else
+            {
+                <form method="post" action="/admin/products/@Model.Id/images" class="stack">
+                    <div class="pe-images">
+                        @for (var i = 0; i < Model.Images.Count; i++)
+                        {
+                            var img = Model.Images[i];
+                            <div class="pe-image @(img.IsPrimary ? "is-primary" : null)">
+                                <img src="@img.Url" alt="@img.AltText" loading="lazy" width="150" height="188" />
+                                <div class="pe-image__body">
+                                    @if (img.IsPrimary) { <span class="tag tag--info">Main photo</span> }
+                                    <input type="hidden" name="images[@i].Id" value="@img.Id" />
+                                    <label class="visually-hidden" for="img-alt-@img.Id">Description of photo @(i + 1)</label>
+                                    <input class="input" id="img-alt-@img.Id" name="images[@i].AltText" value="@img.AltText" maxlength="200" placeholder="Description" />
+                                    <div class="pe-image__row">
+                                        <label class="small muted" for="img-sort-@img.Id">Order</label>
+                                        <input class="input" style="width:64px" type="number" min="0" max="999" id="img-sort-@img.Id" name="images[@i].SortOrder" value="@img.SortOrder" />
+                                    </div>
+                                    <div class="pe-image__row">
+                                        @if (!img.IsPrimary)
+                                        {
+                                            <button class="btn btn-outline btn-xs" type="submit" formaction="/admin/products/@Model.Id/images/@img.Id/primary">Make main</button>
+                                        }
+                                        <button class="link small" type="submit" formaction="/admin/products/@Model.Id/images/@img.Id/remove" data-confirm-click="Remove this photo from the product?">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <button class="btn btn-outline btn-sm" type="submit" style="align-self:flex-start">Save descriptions and order</button>
+                </form>
+            }
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="pe-status">
+            <h2 class="h-s" id="pe-status">Status</h2>
+            <p class="small muted af-audit">@Model.AuditText</p>
+            @if (Model.IsActive)
+            {
+                <form method="post" action="/admin/products/@Model.Id/deactivate" data-confirm="Deactivate this product? It disappears from the store, but nothing is deleted and past orders keep it. You can restore it any time.">
+                    <button type="submit" class="btn btn-outline btn-sm">Deactivate product</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/admin/products/@Model.Id/restore">
+                    <button type="submit" class="btn btn-primary btn-sm">Restore product</button>
+                </form>
+            }
+        </section>
+    </div>
+</div>
+
+@* ---------- Options and variants ---------- *@
+<section class="adm-card stack" id="variants" aria-labelledby="pe-variants">
+    <div class="adm-section-title">
+        <h2 class="h-m" id="pe-variants">Sizes, colours and stock</h2>
+    </div>
+
+    <form method="post" action="/admin/products/@Model.Id/options" class="stack">
+        <div class="field">
+            <label for="optionsText">Options</label>
+            <textarea class="input af-textarea pe-options" id="optionsText" name="optionsText" rows="4" spellcheck="false" placeholder="Size: S, M, L, XL&#10;Colour: Black #1C1A18, Tan #B38F55" data-options-text>@Model.OptionsText</textarea>
+            <span class="help">One option per line, then its values: <b>Size: S, M, L</b>. For colours add the swatch: <b>Black #1C1A18</b>. Leave empty if the product comes in one version only. Every combination becomes a variant; renaming a value makes a new variant with no stock.</span>
+        </div>
+        @if (Model.Presets.Count > 0)
+        {
+            <div class="pe-presets">
+                <span class="small muted">Add from your attributes:</span>
+                @foreach (var preset in Model.Presets)
+                {
+                    <button type="button" class="chip" data-option-preset="@preset.Line">+ @preset.Name</button>
+                }
+            </div>
+        }
+        <button class="btn btn-outline btn-sm" type="submit" style="align-self:flex-start">Save options and build variants</button>
+    </form>
+
+    <hr class="divider" />
+
+    <form method="post" action="/admin/products/@Model.Id/variants" class="stack">
+        <div class="between">
+            <p class="small muted" style="margin:0">
+                Leave a price empty to use the product price.
+                @if (Model.InactiveVariantCount > 0) { <span>@Model.InactiveVariantCount older variant@(Model.InactiveVariantCount == 1 ? " is" : "s are") hidden (kept for past orders).</span> }
+            </p>
+            @if (Model.Variants.Count > 1)
+            {
+                <div class="pe-fill">
+                    <label for="fill-stock">Set every stock to</label>
+                    <input class="input" type="number" min="0" id="fill-stock" data-fill-source="stock" />
+                    <button type="button" class="btn btn-outline btn-xs" data-fill-column="stock">Fill</button>
+                </div>
+            }
+        </div>
+        <div class="tbox adm-table pe-variants">
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th scope="col">Variant</th>
+                        <th scope="col">SKU</th>
+                        <th scope="col">Price (Rs)</th>
+                        <th scope="col">Was (Rs)</th>
+                        <th scope="col">Stock</th>
+                        <th scope="col">Alert at</th>
+                        <th scope="col">Photo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Variants.Count; i++)
+                    {
+                        var v = Model.Variants[i];
+                        var stockClass = v.StockQuantity == 0 ? "pe-out" : v.StockQuantity <= v.LowStockThreshold ? "pe-low" : null;
+                        <tr>
+                            <td>
+                                <input type="hidden" name="variants[@i].Id" value="@v.Id" />
+                                <span class="@stockClass">@v.Title</span>
+                                @if (v.StockQuantity == 0) { <br /><span class="small pe-out">Sold out</span> }
+                                else if (stockClass is not null) { <br /><span class="small pe-low">Low stock</span> }
+                            </td>
+                            <td><input class="input pe-sku" name="variants[@i].Sku" value="@v.Sku" maxlength="64" required aria-label="SKU for @v.Title" /></td>
+                            <td><input class="input" type="number" min="1" step="1" name="variants[@i].Price" value="@v.Price?.ToString("0")" placeholder="Same" aria-label="Price for @v.Title" /></td>
+                            <td><input class="input" type="number" min="1" step="1" name="variants[@i].CompareAtPrice" value="@v.CompareAtPrice?.ToString("0")" aria-label="Was price for @v.Title" /></td>
+                            <td><input class="input" type="number" min="0" step="1" name="variants[@i].StockQuantity" value="@v.StockQuantity" data-col="stock" aria-label="Stock for @v.Title" /></td>
+                            <td><input class="input" type="number" min="0" step="1" name="variants[@i].LowStockThreshold" value="@v.LowStockThreshold" aria-label="Low stock alert for @v.Title" /></td>
+                            <td>
+                                <select class="input" name="variants[@i].ProductImageId" aria-label="Photo for @v.Title">
+                                    <option value="">Main photo</option>
+                                    @foreach (var option in Model.ImageOptions)
+                                    {
+                                        <option value="@option.Value" selected="@(option.Value == v.ProductImageId?.ToString())">@option.Text</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit" style="align-self:flex-start">Save variants and stock</button>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

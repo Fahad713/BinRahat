@@ -120,4 +120,52 @@ public class CategoryService(
         cache.Remove(MenuCacheKey);
         return ServiceResult.Success();
     }
+
+    public async Task<ServiceResult> RestoreAsync(int id, CancellationToken ct = default)
+    {
+        var category = await repository.GetByIdAsync(id, includeInactive: true, ct);
+        if (category is null) return ServiceResult.Failure("Category not found.");
+        if (category.ParentCategoryId is int parentId && !await repository.ExistsAsync(c => c.Id == parentId, ct: ct))
+            return ServiceResult.Failure("Restore its parent category first.");
+
+        await repository.RestoreAsync(id, ct);
+        cache.Remove(MenuCacheKey);
+        return ServiceResult.Success();
+    }
+
+    public async Task<IReadOnlyList<CategoryAdminDto>> GetAdminTreeAsync(CancellationToken ct = default)
+    {
+        var all = await GetAllAsync(includeInactive: true, ct);
+        var counts = await repository.GetProductCountsAsync(ct);
+        var tree = new List<CategoryAdminDto>();
+
+        foreach (var parent in all.Where(c => c.ParentCategoryId is null))
+        {
+            tree.Add(new CategoryAdminDto { Category = parent, Depth = 0, ProductCount = counts.GetValueOrDefault(parent.Id) });
+            tree.AddRange(all.Where(c => c.ParentCategoryId == parent.Id).Select(child => new CategoryAdminDto
+            {
+                Category = child,
+                Depth = 1,
+                ParentName = parent.Name,
+                ProductCount = counts.GetValueOrDefault(child.Id)
+            }));
+        }
+
+        // Anything whose parent is missing still shows, at the end.
+        tree.AddRange(all.Where(c => c.ParentCategoryId is int p && all.All(x => x.Id != p))
+            .Select(orphan => new CategoryAdminDto { Category = orphan, Depth = 0, ProductCount = counts.GetValueOrDefault(orphan.Id) }));
+        return tree;
+    }
+
+    /// <summary>Categories go two levels deep (e.g. Men → Shirts), so a parent must be a top-level category.</summary>
+    private async Task<string?> CheckParentAsync(int? parentId, int? selfId, CancellationToken ct)
+    {
+        if (parentId is not int id) return null;
+        var parent = await repository.GetByIdAsync(id, includeInactive: true, ct);
+        if (parent is null) return "The parent category does not exist.";
+        if (parent.ParentCategoryId is not null) return "Choose a top-level category as the parent (categories go two levels deep).";
+        if (selfId is int self && await repository.ExistsAsync(c => c.ParentCategoryId == self, includeInactive: true, ct))
+            return "This category has its own sub-categories, so it must stay at the top level.";
+        return null;
+    }
 }

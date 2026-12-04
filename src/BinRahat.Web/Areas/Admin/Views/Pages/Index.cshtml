@@ -1,0 +1,28 @@
+@model AdminListViewModel<PageRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Page</th><th scope="col">Address</th><th scope="col">Kind</th><th scope="col">Last changed</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr class="@(p.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/pages/@p.Id">@p.Title</a></td>
+                        <td class="small muted">/pages/@p.Slug</td>
+                        <td>@p.PageTypeText</td>
+                        <td class="adm-nowrap">@p.UpdatedText</td>
+                        <td><span class="tag @(p.IsActive ? "tag--ok" : "tag--mute")">@(p.IsActive ? "Live" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

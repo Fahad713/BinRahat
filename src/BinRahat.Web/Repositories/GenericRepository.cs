@@ -43,6 +43,27 @@ public class GenericRepository<TEntity>(ApplicationDbContext context) : IGeneric
         Expression<Func<TEntity, bool>>? predicate = null, bool includeInactive = false, CancellationToken ct = default) =>
         predicate is null ? Query(includeInactive).CountAsync(ct) : Query(includeInactive).CountAsync(predicate, ct);
 
+    public virtual async Task<(IReadOnlyList<TEntity> Items, int TotalCount)> GetPageAsync(
+        int page,
+        int pageSize,
+        IEnumerable<Expression<Func<TEntity, bool>>>? filters = null,
+        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
+        bool includeInactive = true,
+        CancellationToken ct = default)
+    {
+        var query = ListQuery(includeInactive);
+        foreach (var filter in filters ?? []) query = query.Where(filter);
+
+        var total = await query.CountAsync(ct);
+        var ordered = orderBy is null ? query.OrderByDescending(e => e.Id) : orderBy(query);
+        var size = Math.Clamp(pageSize, 1, 200);
+        var items = await ordered.Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
+        return (items, total);
+    }
+
+    /// <summary>The query behind <see cref="GetPageAsync"/>; override to include related rows.</summary>
+    protected virtual IQueryable<TEntity> ListQuery(bool includeInactive) => Query(includeInactive);
+
     // ---------- Post ----------
     public virtual async Task<TEntity> PostAsync(TEntity entity, CancellationToken ct = default)
     {

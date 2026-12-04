@@ -1,0 +1,37 @@
+@model AccountOrdersViewModel
+@{
+    ViewData["Title"] = "My orders";
+    ViewData["NoIndex"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<section class="banner acc-hero">
+    <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/account">My account</a><span aria-hidden="true">/</span><span aria-current="page">Orders</span></nav>
+        <h1 class="h-l reveal">My orders</h1>
+        <hr class="rule" />
+    </div>
+</section>
+
+<div class="wrap acc-page">
+    <partial name="_AccountShell" />
+    <div class="acc-main stack">
+        <section class="panel acc-card reveal" aria-label="Orders">
+            @if (Model.Orders.Count == 0)
+            {
+                <div class="acc-empty">
+                    <p class="muted">No orders yet. When you order while signed in, it shows up here.</p>
+                    <a class="btn btn-primary btn-sm" href="/shop">Start shopping</a>
+                </div>
+            }
+            else
+            {
+                <p class="small muted" style="margin:0">@Model.TotalCount order@(Model.TotalCount == 1 ? "" : "s")</p>
+                <partial name="_OrderList" model="Model.Orders" />
+            }
+        </section>
+        <partial name="~/Views/Shop/_Pager.cshtml" model="Model.Pager" />
+    </div>
+</div>

@@ -1,0 +1,5 @@
+@model string
+<div class="af-color" data-color-field>
+    <span class="af-color__dot" style="background:@(string.IsNullOrWhiteSpace(Model) ? "transparent" : Model)" aria-hidden="true"></span>
+    @Html.TextBox("", Model, new { @class = "input", placeholder = "#1C1A18", maxlength = "9", pattern = "#[0-9A-Fa-f]{3,8}" })
+</div>

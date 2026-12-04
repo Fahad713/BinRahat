@@ -14,7 +14,7 @@ namespace BinRahat.Web.Controllers;
 /// and the hand-off to JazzCash / Easypaisa. Provider returns live in PaymentsController.
 /// </summary>
 [Route("checkout")]
-public class CheckoutController(IOrderService orderService, IMapper mapper) : Controller
+public class CheckoutController(IOrderService orderService, IAddressService addresses, IMapper mapper) : Controller
 {
     // ---------- Checkout ----------
 
@@ -23,7 +23,10 @@ public class CheckoutController(IOrderService orderService, IMapper mapper) : Co
     {
         var summary = await orderService.GetCheckoutSummaryAsync(ct);
         if (summary.Cart.IsEmpty) return Redirect(CheckoutViewProfile.CartUrl);
-        return View(mapper.Map<CheckoutPageViewModel>(summary));
+
+        var page = mapper.Map<CheckoutPageViewModel>(summary);
+        if (await addresses.GetDefaultAsync(ct) is { } saved) mapper.Map(saved, page.Form);
+        return View(page);
     }
 
     [HttpPost("")]

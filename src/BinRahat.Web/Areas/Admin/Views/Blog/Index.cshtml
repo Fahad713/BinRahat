@@ -1,0 +1,36 @@
+@model AdminListViewModel<BlogPostRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Published</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr class="@(p.IsActive ? null : "is-off")">
+                        <td>
+                            <div class="adm-cell">
+                                @if (!string.IsNullOrEmpty(p.CoverImageUrl)) { <img class="adm-thumb adm-thumb--wide" src="@p.CoverImageUrl" alt="" loading="lazy" width="84" height="48" /> }
+                                <a class="adm-name" href="/admin/blog/@p.Id">@p.Title</a>
+                            </div>
+                        </td>
+                        <td>@(p.CategoryName ?? "None")</td>
+                        <td class="adm-nowrap">@(p.PublishedText ?? "Not yet")</td>
+                        <td>
+                            @if (!p.IsActive) { <span class="tag tag--mute">Deactivated</span> }
+                            else if (p.IsPublished) { <span class="tag tag--ok">Published</span> }
+                            else { <span class="tag tag--warn">Draft</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

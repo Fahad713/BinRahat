@@ -1,0 +1,28 @@
+@model AdminListViewModel<DiscountRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Code</th><th scope="col">Takes off</th><th scope="col">Uses</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    <tr class="@(d.IsActive ? null : "is-off")">
+                        <td><a class="adm-name" href="/admin/discounts/@d.Id">@d.Code</a>@if (!string.IsNullOrEmpty(d.Description)) {<br /><span class="small muted">@d.Description</span>}</td>
+                        <td>@d.ValueText</td>
+                        <td class="adm-nowrap">@d.UsageText</td>
+                        <td class="small">@d.DatesText</td>
+                        <td><span class="tag tag--@d.StateTone">@d.StateText</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

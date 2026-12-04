@@ -21,4 +21,11 @@ public class CategoryRepository(ApplicationDbContext context) : GenericRepositor
 
     public Task<bool> SlugExistsAsync(string slug, int? excludeId = null, CancellationToken ct = default) =>
         Query(includeInactive: true).AnyAsync(c => c.Slug == slug && (excludeId == null || c.Id != excludeId), ct);
+
+    public async Task<Dictionary<int, int>> GetProductCountsAsync(CancellationToken ct = default) =>
+        await Context.Products.AsNoTracking()
+            .Where(p => p.IsActive)
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 }

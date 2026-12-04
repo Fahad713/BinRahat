@@ -4,7 +4,6 @@
     ViewData["Title"] = "Orders";
 }
 <link rel="stylesheet" href="~/css/admin-orders.css" asp-append-version="true" />
-<partial name="_OrdersToast" />
 
 <div class="adm-top">
     <div>
@@ -38,12 +37,30 @@
         <label class="visually-hidden" for="ao-q">Search orders</label>
         <input id="ao-q" name="q" class="input" type="search" value="@Model.Search" placeholder="Order number, name, phone or email" maxlength="80" />
         <button class="btn btn-primary btn-sm" type="submit">Search</button>
-        @if (!string.IsNullOrEmpty(Model.Search))
+        @if (!string.IsNullOrEmpty(Model.Search) || Model.Method is not null || Model.From is not null || Model.To is not null)
         {
-            <a class="link ao-clear" href="@Model.ClearSearchUrl">Clear</a>
+            <a class="link ao-clear" href="/admin/orders@(Model.Status is null ? "" : "?status=" + Model.Status)">Clear</a>
         }
     </form>
 </div>
+
+<form class="adm-card ao-more" method="get" action="/admin/orders" aria-label="More filters">
+    @if (Model.Status is not null) { <input type="hidden" name="status" value="@Model.Status" /> }
+    @if (!string.IsNullOrEmpty(Model.Search)) { <input type="hidden" name="q" value="@Model.Search" /> }
+    <div class="field">
+        <label for="ao-method">Payment</label>
+        <select id="ao-method" name="method" class="input" asp-items="Model.MethodOptions"><option value="">Any payment</option></select>
+    </div>
+    <div class="field">
+        <label for="ao-from">Placed from</label>
+        <input id="ao-from" name="from" type="date" class="input" value="@Model.From?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="field">
+        <label for="ao-to">to</label>
+        <input id="ao-to" name="to" type="date" class="input" value="@Model.To?.ToString("yyyy-MM-dd")" />
+    </div>
+    <button class="btn btn-outline btn-sm" type="submit">Apply</button>
+</form>
 
 @if (Model.Orders.Count == 0)
 {

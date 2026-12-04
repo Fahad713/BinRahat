@@ -46,6 +46,16 @@ public interface IOrderService
 
     // ---------- Admin ----------
     Task<PagedResultDto<OrderSummaryDto>> GetPageAsync(int page, OrderStatus? status, string? search, CancellationToken ct = default);
+
+    /// <summary>Admin list with every filter: status, search, payment method and dates.</summary>
+    Task<PagedResultDto<OrderSummaryDto>> GetPageAsync(OrderAdminQueryDto query, CancellationToken ct = default);
+
+    /// <summary>Cash on delivery: the courier has handed over the cash, so the order is marked paid (noted in its history).</summary>
+    Task<ServiceResult> MarkPaidAsync(int orderId, CancellationToken ct = default);
+
+    // ---------- Customer account ----------
+    /// <summary>The signed-in customer's orders, newest first.</summary>
+    Task<PagedResultDto<OrderSummaryDto>> GetMyOrdersAsync(int page, int pageSize = 10, CancellationToken ct = default);
     Task<OrderDetailDto?> GetByIdAsync(int id, CancellationToken ct = default);
 
     /// <summary>Changes the status; Confirmed, Shipped and Delivered email and text the customer. Cancelled puts stock back.</summary>

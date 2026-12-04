@@ -14,7 +14,7 @@ dotnet user-secrets set "SeedAdmin:Password" "<choose an admin password>"
 dotnet run --launch-profile https
 ```
 
-On first start the app creates the `BinRahat` database, applies migrations, and adds the Admin and Customer roles, the admin account (`admin@binrahat.local` by default), the default store settings and the starting categories.
+On first start the app creates the `BinRahat` database, applies migrations, and adds the roles (Admin, Manager, Support, Customer), the admin account (`admin@binrahat.local` by default), the default store settings and the starting categories.
 
 - Store: https://localhost:7222
 - Style guide: https://localhost:7222/style-guide
@@ -87,3 +87,11 @@ dotnet user-secrets set "Payments:Easypaisa:StoreId" "<store id>"
 dotnet user-secrets set "Payments:Easypaisa:HashKey" "<hash key>"
 dotnet user-secrets set "AutoMapper:LicenseKey" "<free community licence key>"
 ```
+
+These can also be entered in the admin under **Settings → Payments** and **Settings → Email and SMS**. Values saved there are stored in the database (passwords and keys encrypted with ASP.NET Data Protection) and override the configuration files straight away, without a restart. Leave a field empty to use the configuration file value.
+
+## Admin (phase 5)
+
+`/admin` is for staff. Roles: **Admin** (everything, including settings and staff), **Manager** (catalog, orders, customers, marketing, content) and **Support** (orders, customers, review approval). Add staff under **Staff and roles**.
+
+Simple tables (brands, attributes, slides, testimonials, blog, pages, FAQ, discount codes) share `CrudService` / `CrudControllerBase`: each table only adds its rules and a list view; the add/edit form is drawn from the form view model's attributes (`Areas/Admin/Views/Shared/EditorTemplates/Object.cshtml`). Uploaded images go to `wwwroot/uploads` (not in git).

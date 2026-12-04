@@ -1,0 +1,33 @@
+@model AdminListViewModel<BrandRowViewModel>
+@{ ViewData["Title"] = Model.Chrome.Title; }
+<partial name="_ListHeader" model="Model.Chrome" />
+@if (Model.Items.Count == 0)
+{
+    <partial name="_ListEmpty" model="Model.Chrome" />
+}
+else
+{
+    <div class="tbox adm-table">
+        <table class="tbl">
+            <thead><tr><th scope="col">Brand</th><th scope="col">Link</th><th scope="col">Homepage</th><th scope="col" class="adm-num">Sort</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model.Items)
+                {
+                    <tr class="@(b.IsActive ? null : "is-off")">
+                        <td>
+                            <div class="adm-cell">
+                                @if (!string.IsNullOrEmpty(b.LogoUrl)) { <img class="adm-thumb" src="@b.LogoUrl" alt="" loading="lazy" width="48" height="48" /> }
+                                <a class="adm-name" href="/admin/brands/@b.Id">@b.Name</a>
+                            </div>
+                        </td>
+                        <td class="small muted">@b.Slug</td>
+                        <td>@(b.ShowOnHome ? "Yes" : "No")</td>
+                        <td class="adm-num">@b.SortOrder</td>
+                        <td><span class="tag @(b.IsActive ? "tag--ok" : "tag--mute")">@(b.IsActive ? "Active" : "Deactivated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListFooter" model="Model.Chrome" />
+}

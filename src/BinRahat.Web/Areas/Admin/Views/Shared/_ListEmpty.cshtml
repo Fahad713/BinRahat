@@ -1,0 +1,19 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Common
+@model AdminListChrome
+<div class="adm-card adm-empty">
+    <h2 class="h-m">Nothing here yet</h2>
+    <p class="muted">
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <span>Nothing matches "@Model.Search". Try another search.</span>
+        }
+        else if (Model.CreateUrl is not null)
+        {
+            <span>Add the first @Model.Singular.ToLowerInvariant() to get started.</span>
+        }
+    </p>
+    @if (Model.CreateUrl is not null && string.IsNullOrEmpty(Model.Search))
+    {
+        <a class="btn btn-primary btn-sm" href="@Model.CreateUrl">Add @Model.Singular.ToLowerInvariant()</a>
+    }
+</div>

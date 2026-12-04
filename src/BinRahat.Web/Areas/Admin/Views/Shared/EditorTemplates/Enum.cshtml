@@ -1,0 +1,4 @@
+@{
+    var items = Html.GetEnumSelectList(ViewData.ModelMetadata.UnderlyingOrModelType);
+}
+@Html.DropDownList("", items, ViewData.ModelMetadata.IsNullableValueType ? "Choose…" : null, new { @class = "input" })

@@ -1,0 +1,39 @@
+@using BinRahat.Web.Models.ViewModels.Admin.Common
+@model AdminListChrome
+@* Title, add button, status chips and search box shared by every admin list. *@
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin" class="adm-back">Admin</a></p>
+        <h1 class="h-l">@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.Intro))
+        {
+            <p class="muted small adm-intro">@Model.Intro</p>
+        }
+    </div>
+    @if (Model.CreateUrl is not null)
+    {
+        <a class="btn btn-primary btn-sm" href="@Model.CreateUrl">Add @Model.Singular.ToLowerInvariant()</a>
+    }
+</div>
+
+<div class="adm-card adm-toolbar">
+    <nav class="adm-chips" aria-label="Filter">
+        @foreach (var chip in Model.Filters)
+        {
+            <a class="chip @(chip.IsOn ? "is-on" : null)" href="@chip.Url" aria-current="@(chip.IsOn ? "page" : null)">@chip.Label</a>
+        }
+    </nav>
+    <form class="adm-search" method="get" action="@Model.BaseUrl" role="search">
+        @if (Model.Status != BinRahat.Web.Models.DTOs.Common.ListStatusFilter.Active)
+        {
+            <input type="hidden" name="status" value="@Model.Status" />
+        }
+        <label class="visually-hidden" for="adm-q">@Model.SearchPlaceholder</label>
+        <input id="adm-q" name="q" class="input" type="search" value="@Model.Search" placeholder="@Model.SearchPlaceholder" maxlength="80" />
+        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <a class="link small" href="@Model.BaseUrl">Clear</a>
+        }
+    </form>
+</div>

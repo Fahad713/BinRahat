@@ -1,0 +1,92 @@
+@model CustomerDetailViewModel
+@{ ViewData["Title"] = Model.FullName; }
+<div class="adm-top">
+    <div>
+        <p class="eyebrow"><a href="/admin/customers" class="adm-back">&larr; All customers</a></p>
+        <h1 class="h-l">@Model.FullName</h1>
+        <p class="muted small adm-sub">Customer since @Model.JoinedText · last signed in @Model.LastLoginText</p>
+    </div>
+    <span class="tag @(Model.IsActive ? "tag--ok" : "tag--mute")">@(Model.IsActive ? "Active account" : "Deactivated")</span>
+</div>
+
+<div class="dash-kpis">
+    <div class="adm-card dash-kpi reveal"><div class="kpi__v">@Model.OrderCount</div><div class="kpi__l">Orders</div></div>
+    <div class="adm-card dash-kpi reveal reveal-delay-1"><div class="kpi__v">@Model.SpentText</div><div class="kpi__l">Spent</div></div>
+    <div class="adm-card dash-kpi reveal reveal-delay-2"><div class="kpi__v">@Model.WishlistCount</div><div class="kpi__l">On wishlist</div></div>
+    <div class="adm-card dash-kpi reveal reveal-delay-3"><div class="kpi__v">@Model.Addresses.Count</div><div class="kpi__l">Saved addresses</div></div>
+</div>
+
+<div class="adm-split">
+    <section class="adm-card stack" aria-labelledby="c-orders">
+        <h2 class="h-s" id="c-orders">Orders</h2>
+        @if (Model.Orders.Count == 0)
+        {
+            <p class="muted small">No orders on this account yet.</p>
+        }
+        else
+        {
+            <div class="tbox adm-table">
+                <table class="tbl">
+                    <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col" class="adm-num">Total</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+                                <td><a class="adm-name" href="@o.DetailsUrl">@o.OrderNumber</a></td>
+                                <td class="adm-nowrap">@o.PlacedAtText</td>
+                                <td class="adm-num">@o.GrandTotalText</td>
+                                <td><span class="tag tag--@o.StatusTone">@o.StatusText</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div class="stack" style="gap:24px">
+        <section class="adm-card stack" aria-labelledby="c-contact">
+            <h2 class="h-s" id="c-contact">Contact</h2>
+            <dl class="dl">
+                <div><dt>Email</dt><dd><a href="mailto:@Model.Email">@Model.Email</a></dd></div>
+                <div><dt>Phone</dt><dd>@if (Model.PhoneHref is not null) { <a href="@Model.PhoneHref">@Model.PhoneText</a> } else { <span>None</span> }</dd></div>
+            </dl>
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="c-addresses">
+            <h2 class="h-s" id="c-addresses">Addresses</h2>
+            @if (Model.Addresses.Count == 0)
+            {
+                <p class="muted small">No saved addresses.</p>
+            }
+            <div class="adm-addrs">
+                @foreach (var a in Model.Addresses)
+                {
+                    <address class="adm-addr">
+                        <b>@a.Label @if (a.IsDefault) { <span class="tag tag--info">Default</span> }</b>
+                        <span>@a.FullName</span>
+                        @foreach (var line in a.Lines) { <span>@line</span> }
+                        <span>@a.PhoneText</span>
+                    </address>
+                }
+            </div>
+        </section>
+
+        <section class="adm-card stack" aria-labelledby="c-access">
+            <h2 class="h-s" id="c-access">Account access</h2>
+            @if (Model.IsActive)
+            {
+                <p class="small muted" style="margin:0">Deactivating stops this customer signing in. Their orders and details are kept.</p>
+                <form method="post" action="/admin/customers/@Model.Id/deactivate" data-confirm="Deactivate @Model.FullName's account? They won't be able to sign in until you restore it.">
+                    <button class="btn btn-outline btn-sm" type="submit">Deactivate account</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" action="/admin/customers/@Model.Id/restore">
+                    <button class="btn btn-primary btn-sm" type="submit">Restore account</button>
+                </form>
+            }
+        </section>
+    </div>
+</div>

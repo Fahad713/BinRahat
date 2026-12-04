@@ -83,6 +83,8 @@ public class HomePageTests
             (await GetAllAsync(ct: ct)).Where(c => c.ParentCategoryId is null && c.ShowInMenu).ToList();
 
         public Task<CategoryDto?> GetByIdAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ServiceResult> RestoreAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CategoryAdminDto>> GetAdminTreeAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<CategoryMenuItemDto>> GetMenuAsync(CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ServiceResult<CategoryDto>> CreateAsync(CreateCategoryDto dto, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ServiceResult<CategoryDto>> UpdateAsync(UpdateCategoryDto dto, CancellationToken ct = default) => throw new NotSupportedException();
